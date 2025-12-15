@@ -1,0 +1,96 @@
+module,level,question_type,dialogue,question,option_a,option_b,option_c,option_d,correct_option,explanation
+medical,1,dialogue_mcq,"Doctor: “Can you tell me your main problem today?”
+Patient: “Yes, I have a strong headache and feel very tired.”",What is the patient describing?,A treatment,A symptom,A diagnosis,A prescription,option_b,Headache and tiredness are symptoms—signs of a health problem.
+medical,1,dialogue_mcq,"Doctor: “I think you have a mild infection. I will give you something to help you recover.”
+Patient: “Thank you, doctor.”",What is the doctor giving the patient?,A symptom,A diagnosis,A treatment,A hospital bill,option_c,The doctor is giving a treatment to help the patient get better.
+medical,1,dialogue_mcq,"Pharmacist: “The doctor wrote this for you. Take one pill in the morning.”
+Patient: “Okay, I understand.”",What is the pharmacist giving?,A prescription,A symptom,A diagnosis,A treatment plan,option_a,A written instruction for medicine is called a prescription.
+medical,1,dialogue_mcq,"Doctor: “After checking your tests, I can now tell you what illness you have.”
+Patient: “Please tell me.”",What is the doctor about to give?,A diagnosis,A symptom,A patient,A prescription,option_a,"When a doctor explains what illness the person has, that is a diagnosis."
+medical,2,dialogue_mcq,"Nurse: “Hello, do you have an ______ today?”
+Patient: “Yes, I booked it for 3 PM with Dr. Smith.”",Which word completes the sentence?,infection,appointment,check-up,painkiller,option_b,“Appointment” fits because the patient scheduled a time to meet the doctor.
+medical,2,dialogue_mcq,"Doctor: “Your throat looks very red. I think you might have a small ______.”
+Patient: “Oh, that explains the fever.”",What is the doctor likely referring to?,nurse,check-up,infection,appointment,option_c,Fever and a red throat are common signs of an infection.
+medical,2,dialogue_mcq,"Patient: “My headache is really strong today.”
+Doctor: “______.”
+Patient: “Yes, that would help. Thank you.”",What is the most appropriate doctor reply?,“I will give you a painkiller.”,“You need to come earlier to your appointment.”,“You should speak to the nurse first.”,“Let’s schedule a full check-up next year.”,option_a,A strong headache is commonly treated with a painkiller.
+medical,2,dialogue_mcq,"Nurse: “We need to do a routine ______ to make sure everything is normal.”
+Patient: “Okay, should I go to the examination room now?”",Which option best completes the dialogue?,infection,check-up,painkiller,appointment,option_b,A “check-up” is a routine health assessment; the dialogue matches this context.
+medical,3,dialogue_mcq,"Nurse: “Your ______ is higher than normal. Have you been feeling stressed lately?”
+Patient: “Yes, work has been very difficult.”",Which word completes the sentence?,allergy,blood pressure,examination,chronic,option_b,"Stress can raise blood pressure, making the conversation medically appropriate."
+medical,3,dialogue_mcq,"Patient: “My symptoms come back every month and never fully go away.”
+Doctor: “That suggests your condition might be ______.”",Which option best completes the doctor’s statement?,chronic,laboratory test,allergy,temporary,option_a,A condition that returns regularly and does not disappear is chronic.
+medical,3,dialogue_mcq,"Doctor: “We need more information to understand your symptoms.”
+Nurse: “______.”
+Patient: “Okay, I can go now.”",What fits best as the nurse’s response?,“You must complete a laboratory test today.”,“Your blood pressure is normal.”,“This might be an allergy.”,“Please wait for your next check-up.”,option_a,"The doctor needs more information, so a laboratory test is a logical next step."
+medical,3,dialogue_mcq,"Patient: “Every time I eat peanuts, my skin becomes red and itchy.”
+Doctor: “______.”
+Patient: “I will avoid eating them from now on.”",Which doctor reply fits the situation?,“You should measure your blood pressure.”,“This could be an allergy.”,“Let’s schedule a chronic treatment plan.”,“Try drinking more water.”,option_b,Red and itchy skin after eating peanuts is a classic sign of an allergy.
+medical,4,dialogue_mcq,"Nurse: “Your ______ are slightly unstable today. We need to monitor you for a while.”
+Patient: “Alright, I will stay here.”",Which word completes the dialogue?,inflammation,abnormal,ultrasound,vital signs,option_d,"Vital signs (heart rate, temperature, blood pressure) are routinely monitored and can be “unstable.”"
+medical,4,dialogue_mcq,"Patient: “My arm is swollen and warm to the touch.”
+Doctor: “______.”",Which response fits best?,“That could be inflammation.”,“Your vital signs are normal.”,“Let’s discuss possible side effects.”,“I will schedule your next ultrasound.”,option_a,"Warm, swollen areas strongly suggest inflammation, making option A the logical reply."
+medical,4,dialogue_mcq,"Doctor: “Your test values are far from the normal range.”
+Patient: “Is that serious?”
+Doctor: “______.”",What is the doctor likely to say?,"“Yes, the results are abnormal, so we should investigate further.”",“Let’s take your vital signs again.”,“This might be a side effect of the medicine.”,"“No, you just need an ultrasound.”",option_a,"When values are “far from normal,” the correct medical term is abnormal, usually requiring further tests."
+medical,4,dialogue_mcq,"Patient: “I started a new medicine yesterday, and today I feel dizzy.”
+Nurse: “______.”",Which response best fits the situation?,“Dizziness can be one of the side effects.”,“You should schedule a check-up appointment.”,“This is probably inflammation.”,“We need to measure your ultrasound level.”,option_a,"Dizziness commonly appears as a side effect of medication, making option A the best contextual match."
+medical,5,dialogue_mcq,"Nurse: “Before the doctor sees you, we need a ______ to check for bacterial infection.”
+Patient: “Sure, where should I go to provide it?”",Which option completes the dialogue?,dehydration,antibiotic resistance,aboratory sample,monitoring,option_c,"Testing for bacterial infection requires a laboratory sample (blood, urine, etc.)."
+medical,5,dialogue_mcq,"Patient: “I’ve been feeling extremely thirsty and dizzy since this morning.”
+Doctor: “______.”",What is the doctor most likely to say?,“This may be dehydration; we need to check your fluid levels.”,“Let’s measure your antibiotic resistance.”,“We will perform long-term monitoring.”,“This is normal; no tests are needed.”,option_a,"Thirst and dizziness strongly suggest dehydration, making option A the correct clinical response."
+medical,5,dialogue_mcq,"Doctor: “Your symptoms are not improving even after medication.”
+Patient: “Why is that happening?”
+Doctor: “______.”",Which statement fits best?,“You might have developed antibiotic resistance.”,“It means you are dehydrated.”,“We no longer need physical examinations.”,“Your vital signs are normal.”,option_a,"When symptoms don’t improve with antibiotics, antibiotic resistance is a likely explanation."
+medical,5,dialogue_mcq,"Nurse: “The doctor requested continuous ______ because your condition may change during the night.”
+Patient: “Alright, I will stay in the observation room.”",Which option completes the sentence?,monitoring,dehydration,laboratory sample,physical examination,option_a,Continuous monitoring is needed when a patient’s status may fluctuate.
+medical,6,dialogue_mcq,"Doctor: “Your symptoms don’t point to a single condition. We need a more detailed assessment.”
+Nurse: “Should I schedule a ______?”
+Doctor: “Yes, the specialist should review all your previous reports.”",Which word completes the nurse’s sentence?,respiratory distress,immune response,comprehensive evaluation,dosage adjustment,option_c,A comprehensive evaluation is a detailed medical assessment involving multiple tests or specialists.
+medical,6,dialogue_mcq,"Patient: “I feel like I can’t catch my breath, and my chest feels tight.”
+Doctor: “______.”",Which response best fits the situation?,“This may indicate respiratory distress. We need to examine you immediately.”,“Your immune response seems very strong today.”,“Let’s schedule a minimally invasive procedure.”,“It’s likely due to dosage adjustment.”,option_a,"Difficulty breathing with chest tightness suggests respiratory distress, a serious condition."
+medical,6,dialogue_mcq,"Doctor: “The medication is working, but the side effects are stronger than expected.”
+Patient: “Is there something we can do about that?”
+Doctor: “______.”",What should the doctor say?,“We may need to perform a minimally invasive procedure.”,“A dosage adjustment could reduce the side effects while keeping the treatment effective.”,“Your immune response is completely normal.”,“This requires respiratory monitoring only.”,option_b,"When side effects are too strong, a dosage adjustment is the appropriate clinical decision."
+medical,6,dialogue_mcq,"Nurse: “The patient’s fever has decreased, but the body is still reacting strongly to the infection.”
+Doctor: “That indicates the ______ is still very active.”",Which option completes the doctor’s statement?,immune response,minimally invasive procedure,comprehensive evaluation,respiratory distress,option_a,A strong reaction to infection means the immune response is active.
+medical,7,dialogue_mcq,"Doctor: “The patient’s symptoms overlap with several conditions. A single test isn’t enough.”
+Nurse: “Should we begin the ______ to narrow down the possibilities?”
+Doctor: “Yes, start comparing the test results.”",Which option completes the dialogue?,systemic inflammation,neurological impairment,differential diagnosis,endoscopic examination,option_c,Differential diagnosis is used when multiple conditions share similar symptoms.
+medical,7,dialogue_mcq,"Patient: “I feel numbness in my hands and sometimes lose balance when walking.”
+Doctor: “______.”",What is the doctor most likely to say?,“These signs may indicate neurological impairment.”,“This is a typical contraindication.”,“Your vital signs are completely normal.”,“Let’s do a check-up next year.”,option_a,Loss of balance and numbness strongly suggest neurological impairment.
+medical,7,dialogue_mcq,"Doctor: “The patient has severe abdominal pain, but external imaging is unclear.”
+Nurse: “What should we do next?”
+Doctor: “______.”",Which response completes the doctor’s statement?,“An endoscopic examination will give us a direct view inside the digestive tract.”,“This must be systemic inflammation.”,“We should avoid all procedures due to contraindications.”,“Let’s lower the dosage of the medication.”,option_a,"When surface imaging is insufficient, an endoscopic examination provides internal visualization."
+medical,7,dialogue_mcq,"Nurse: “The patient wants to start the new medication immediately.”
+Doctor: “We must check first if there is any ______ that would make it unsafe.”",Which option completes the sentence?,neurological impairment,contraindication,systemic inflammation,differential diagnosis,option_b,A contraindication is a condition that makes a treatment unsafe or inappropriate.
+medical,8,dialogue_mcq,"Doctor: “The lab results don’t fully explain the patient’s symptoms.”
+Nurse: “Then we should do a proper ______ before making any decisions.”
+Doctor: “Exactly. We need to combine clinical findings with the test data.”",Which option completes the dialogue?,therapeutic response,biopsy analysis,clinical correlation,cardiovascular compromise,option_c,Clinical correlation means comparing test results with the patient’s symptoms to reach an accurate conclusion.
+medical,8,dialogue_mcq,"Patient: “I have constant joint pain and unexplained fatigue.”
+Doctor: “These could be early signs of an ______. We should run further tests.”",Which word best completes the doctor’s statement?,autoimmune disorder,therapeutic response,cardiovascular compromise,biopsy analysis,option_a,"Fatigue and joint pain are typical indicators of an autoimmune disorder, where the immune system attacks the body."
+medical,8,dialogue_mcq,"Surgeon: “The imaging shows a suspicious mass, but it’s not clear what it is.”
+Assistant: “Should we perform additional scans?”
+Surgeon: “______.”",What is the surgeon most likely to say?,“A biopsy analysis will provide definitive information about the tissue.”,“Let’s evaluate the therapeutic response first.”,“This looks like cardiovascular compromise.”,“We should wait and do nothing for now.”,option_a,Biopsy analysis is the definitive method for identifying abnormal tissue.
+medical,8,dialogue_mcq,"Nurse: “The patient’s blood pressure is dropping and he looks pale.”
+Doctor: “These are signs of possible ______. Prepare the emergency equipment.”",Which term best completes the doctor’s statement?,therapeutic response,cardiovascular compromise,clinical correlation,autoimmune disorder,option_b,"Low blood pressure and paleness indicate cardiovascular compromise, a dangerous reduction in circulatory function."
+medical,9,dialogue_mcq,"Doctor: “The lab values alone don’t explain why the patient is deteriorating so quickly.”
+Researcher: “We need to examine the underlying ______ to understand how the disease is progressing.”",Which option completes the dialogue?,clinical manifestation,pharmacological intervention,pathophysiological mechanism,diagnostic accuracy,option_c,The pathophysiological mechanism refers to the biological process driving how a disease develops and worsens.
+medical,9,dialogue_mcq,"Patient: “Why do I need two different specialists for my condition?”
+Doctor: “Because your case is complex, a ______ will help us coordinate care more effectively.”",What completes the doctor’s statement?,diagnostic accuracy,multidisciplinary approach,clinical manifestation,pathophysiological test,option_b,A multidisciplinary approach involves multiple specialists collaborating on complex cases.
+medical,9,dialogue_mcq,"Pharmacist: “The patient is not responding to the initial medication.”
+Doctor: “______.”
+Pharmacist: “Understood. I’ll prepare the new dosage.”",What should the doctor say?,“We should attempt a pharmacological intervention to target the resistant symptoms.”,“The clinical manifestation is not important.”,“Let’s ignore the test results for now.”,“This does not affect diagnostic accuracy.”,option_a,"When medication fails, a pharmacological intervention—changing or intensifying drug treatment—is required."
+medical,9,dialogue_mcq,"Nurse: “The patient has shortness of breath, high fever, and chest pain.”
+Doctor: “These ______ strongly suggest a rapidly developing infection.”",Which term completes the sentence?,clinical manifestations,pathophysiological mechanisms,diagnostic accuracies,multidisciplinary approaches,option_a,Clinical manifestations are visible symptoms that indicate how a disease is presenting in the body.
+medical,10,dialogue_mcq,"Intensivist: “The patient’s blood pressure is dropping and the pulse is barely detectable.”
+Resident: “Should we call the rapid response team?”
+Intensivist: “Yes, these are clear signs of severe ______.”",Which option completes the dialogue?,advanced therapeutic modulation,systemic risk stratification,hemodynamic instability,differential biomarkers,option_c,Hemodynamic instability occurs when the cardiovascular system cannot maintain adequate circulation—an emergency situation.
+medical,10,dialogue_mcq,"Researcher: “The laboratory results from two patients look almost identical.”
+Doctor: “That’s why we must rely on ______ to distinguish between the two conditions.”",Which term completes the doctor’s statement?,differential biomarkers,hemodynamic instability,evidence-based protocol,systemic risk stratification,option_a,Differential biomarkers help differentiate diseases that present with similar lab values.
+medical,10,dialogue_mcq,"Clinical Lead: “This treatment is not producing the expected improvements.”
+Specialist: “______.”
+Clinical Lead: “Agreed. Let’s create a revised treatment plan.”",Which response best fits?,“We should apply advanced therapeutic modulation to specifically target the resistant pathways.”,“We need to ignore the patient’s laboratory results.”,“This indicates perfect diagnostic accuracy.”,“Let’s skip any further evaluation.”,option_a,Advanced therapeutic modulation refers to highly targeted adjustments to alter disease pathways when standard treatments fail.
+medical,10,dialogue_mcq,"Emergency Physician: “We have multiple critical patients arriving at once.”
+Nurse: “How do we decide who gets treated first?”
+Physician: “We must use ______ to determine priority based on severity and risk.”",Which term correctly completes the physician’s statement?,evidence-based protocol,systemic risk stratification,differential biomarkers,therapeutic modulation,option_b,"Systemic risk stratification ranks patients according to urgency and danger, guiding emergency prioritization."

@@ -1,0 +1,31 @@
+module,level,question_type,statement,correct_answer,explanation
+medical,1,TF,"A symptom is something a patient feels or notices, like pain or tiredness.",T,A symptom is a sign of illness that the patient experiences.
+medical,1,TF,A diagnosis is the medicine that a doctor gives to help a patient feel better.,F,"A diagnosis is the name of the illness, not the medicine."
+medical,1,TF,A prescription is a written instruction from a doctor telling the patient which medicine to take.,T,A prescription always contains instructions for medication.
+medical,2,TF,An appointment is a scheduled time to meet a doctor or healthcare professional.,T,An appointment is an arranged time for a medical visit.
+medical,2,TF,A painkiller is used to kill bacteria and stop infections.,F,A painkiller reduces pain but does not treat infections; antibiotics do that.
+medical,2,TF,A check-up is a routine health examination done even when the patient has no symptoms.,T,A check-up is a preventive exam to monitor general health.
+medical,3,TF,High blood pressure can increase the risk of heart disease if it remains uncontrolled for a long time.,T,Elevated blood pressure over time increases strain on the heart and arteries.
+medical,3,TF,A chronic condition usually lasts only a few days and disappears without treatment.,F,A chronic condition lasts for months or years and often requires ongoing care.
+medical,3,TF,A laboratory test is used to analyze samples like blood or urine to help diagnose medical problems.,T,Laboratory tests provide essential information for diagnosing illnesses.
+medical,4,TF,Vital signs such as heart rate and temperature are used to assess the body’s basic functioning.,T,Vital signs give essential information about a patient’s overall physical state.
+medical,4,TF,"If a test result is abnormal, it always means the patient has a serious disease.",F,"If a test result is abnormal, it always means the patient has a serious disease."
+medical,4,TF,Ultrasound imaging uses sound waves to create pictures of organs inside the body without radiation.,T,"Ultrasound uses high-frequency sound waves, making it a safe, non-radiation imaging method."
+medical,5,TF,Antibiotic resistance occurs when bacteria stop responding to medications that used to kill them.,T,"Antibiotic resistance happens when bacteria adapt and become stronger, making treatments less effective."
+medical,5,TF,"A laboratory sample can include blood, urine, or tissue collected to help diagnose a medical condition.",T,A laboratory sample provides material that can be tested to identify diseases.
+medical,5,TF,Dehydration only affects athletes and cannot occur in everyday situations.,F,"Dehydration can affect anyone, especially when sick, exposed to heat, or not drinking enough fluids."
+medical,6,TF,A minimally invasive procedure usually results in faster recovery because it causes less damage to the body than traditional surgery.,T,"Minimally invasive procedures use small incisions and reduce tissue damage, leading to shorter recovery times."
+medical,6,TF,Respiratory distress is a mild breathing problem that normally does not require urgent medical attention.,F,Respiratory distress is a serious condition that often requires immediate medical intervention.
+medical,6,TF,"A comprehensive evaluation may involve multiple tests, specialist opinions, and a review of the patient’s medical history.",T,"A comprehensive evaluation is a detailed, multi-step assessment used for complex medical cases."
+medical,7,TF,A differential diagnosis is used when a patient’s symptoms could match several different medical conditions.,T,Differential diagnosis helps clinicians compare possible conditions to identify the correct one.
+medical,7,TF,"Systemic inflammation affects only one small area of the body, such as a single joint.",F,"Systemic inflammation affects multiple organs or the entire body, not just one area."
+medical,7,TF,A contraindication is a reason why a specific treatment or procedure may be unsafe for a patient.,T,A contraindication indicates that a treatment should be avoided because it may cause harm.
+medical,8,TF,Clinical correlation means that test results should be interpreted together with the patient’s symptoms and medical history.,T,Clinical correlation ensures that lab findings are matched with real-life clinical signs for accurate decision-making.
+medical,8,TF,A biopsy analysis can confirm whether abnormal tissue is cancerous or not.,T,Biopsy analysis is one of the most reliable methods for determining if tissue is malignant or benign.
+medical,8,TF,Cardiovascular compromise refers to mild and harmless changes in heart function that do not require urgent medical attention.,F,Cardiovascular compromise is a serious condition involving inadequate blood circulation and often requires emergency care.
+medical,9,TF,A clinical manifestation refers to how a disease appears in the body through observable signs or symptoms,T,Clinical manifestations are the outward indicators of an underlying disease.
+medical,9,TF,Improving diagnostic accuracy often requires using multiple reliable tests and comparing them with patient history.,T,Diagnostic accuracy increases when evidence is gathered from several high-quality sources.
+medical,9,TF,A multidisciplinary approach is unnecessary in complex medical cases because one specialist is usually enough.,F,A multidisciplinary approach combines expertise from different fields and is essential for complex cases.
+medical,10,TF,"Hemodynamic instability indicates that the body is unable to maintain adequate blood circulation, often requiring emergency intervention.",T,Hemodynamic instability is a critical condition involving dangerously low or unstable blood flow.
+medical,10,TF,Differential biomarkers can help distinguish between diseases that show very similar clinical or laboratory findings.,T,Differential biomarkers provide specific biological clues that separate similar conditions.
+medical,10,TF,"Systemic risk stratification is used only after treatment is completed, not during the decision-making process.",F,Systemic risk stratification is essential before and during treatment to prioritize patients and guide clinical decisions.

@@ -1,4 +1,5 @@
 import sqlite3
+import csv
 from pathlib import Path
 
 CURRENT_FILE = Path(__file__).resolve()
@@ -8,13 +9,13 @@ DB_PATH = DB_DIR / "pratigo.db"
 
 class DatabaseManager:
     def __init__(self, db_path: Path | None = None):
-        self.db_path = db_path or DB_PATH
+        self.db_path = Path(db_path) if db_path else DB_PATH
         self.connection: sqlite3.Connection | None = None
 
     # ------------------------
     # Connection
     # ------------------------
-    def connect(self):
+    def connect(self) -> sqlite3.Connection:
         if self.connection is None:
             self.connection = sqlite3.connect(self.db_path)
         return self.connection
@@ -95,10 +96,20 @@ class DatabaseManager:
         # ---- MIGRATION: user_progress kolonları eksikse ekle ----
         self._ensure_user_progress_columns()
 
+    def ensure_schema_migrations(self):
+        """
+        Eski DB’lerde eksik kolonlar yüzünden crash olmasın.
+        Şu an için migration hedefi: user_progress kolonları.
+        """
+        # tablolardan emin ol
+        self.create_tables()
+        # create_tables zaten bunu çağırıyor ama dışarıdan da çağrıldığı için idempotent kalsın
+        self._ensure_user_progress_columns()
+
     def _ensure_user_progress_columns(self):
         """
         Eski DB şemasında user_progress tablosunda kolonlar eksik olabiliyor.
-        Özellikle best_score / total_questions hatası buradan geliyordu.
+        SQLite ALTER TABLE ADD COLUMN ile tamamlar.
         """
         conn = self.connect()
         cur = conn.cursor()
@@ -106,7 +117,7 @@ class DatabaseManager:
         cur.execute("PRAGMA table_info(user_progress);")
         cols = {row[1] for row in cur.fetchall()}  # row[1] = column name
 
-        # Bu kolonlar yoksa ekle (SQLite ALTER TABLE ADD COLUMN)
+        # Bu kolonlar yoksa ekle
         if "best_score" not in cols:
             cur.execute("ALTER TABLE user_progress ADD COLUMN best_score INTEGER NOT NULL DEFAULT 0;")
         if "total_questions" not in cols:
@@ -117,6 +128,23 @@ class DatabaseManager:
             cur.execute("ALTER TABLE user_progress ADD COLUMN is_unlocked INTEGER NOT NULL DEFAULT 0;")
 
         conn.commit()
+
+    # ------------------------
+    # COUNT HELPERS
+    # ------------------------
+    def count_questions(self, module: str) -> int:
+        self.create_tables()
+        conn = self.connect()
+        cur = conn.cursor()
+        cur.execute("SELECT COUNT(*) FROM questions WHERE module = ?;", (module,))
+        return int(cur.fetchone()[0])
+
+    def count_words(self, module: str) -> int:
+        self.create_tables()
+        conn = self.connect()
+        cur = conn.cursor()
+        cur.execute("SELECT COUNT(*) FROM words WHERE module = ?;", (module,))
+        return int(cur.fetchone()[0])
 
     # ------------------------
     # INSERT HELPERS (IMPORT SCRIPTS NEED THESE)
@@ -165,7 +193,7 @@ class DatabaseManager:
         explanation: str | None = None,
     ):
         """
-        import_medical_questions.py genelde buna benzer bir insert ister.
+        Genel insert.
         """
         self.create_tables()
         conn = self.connect()
@@ -246,7 +274,15 @@ class DatabaseManager:
 
         return [r[0] for r in rows]
 
-    def mark_level_result(self, module: str, level: int, score: int, total: int, passed: bool, max_level: int = 10):
+    def mark_level_result(
+        self,
+        module: str,
+        level: int,
+        score: int,
+        total: int,
+        passed: bool,
+        max_level: int = 10
+    ):
         """
         Level sonucu kaydet.
         - best_score günceller
@@ -387,3 +423,120 @@ class DatabaseManager:
         ).fetchall()
 
         return [r[0] for r in rows]
+
+    # ------------------------
+    # IMPORT HELPERS (BOOTSTRAP NEEDS THESE)
+    # ------------------------
+    def import_words_from_csv(self, module: str, csv_path):
+        """
+        medical_words.csv gibi dosyaları import eder.
+        Beklenen kolonlar: module(optional), level, term, definition, example, synonyms
+        module kolonu yoksa parametreden alır.
+        """
+        self.create_tables()
+        csv_path = Path(csv_path)
+        if not csv_path.exists():
+            return
+
+        with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                lvl_raw = row.get("level", "1")
+                try:
+                    lvl = int(lvl_raw)
+                except ValueError:
+                    lvl = 1
+
+                term = (row.get("term") or "").strip()
+                if not term:
+                    continue
+
+                definition = (row.get("definition") or "").strip()
+                example = (row.get("example") or "").strip()
+                synonyms = (row.get("synonyms") or "").strip()
+
+                self.insert_word(
+                    module=module,
+                    level=lvl,
+                    term=term,
+                    definition=definition,
+                    example=example,
+                    synonyms=synonyms
+                )
+
+    def import_questions_from_folder(self, module: str, folder):
+        """
+        Klasördeki 5 CSV’yi import eder:
+        mcq.csv, tf.csv, fill_blank.csv, word_bank_gap.csv, dialogue_mcq.csv
+        """
+        self.create_tables()
+        folder = Path(folder)
+
+        mapping = [
+            ("mcq.csv", "multiple choice"),
+            ("tf.csv", "tf"),
+            ("fill_blank.csv", "fill-in-the-blank"),
+            ("word_bank_gap.csv", "word_bank_gap"),
+            ("dialogue_mcq.csv", "dialogue_mcq"),
+        ]
+
+        for filename, qtype in mapping:
+            path = folder / filename
+            if not path.exists():
+                continue
+            self._import_questions_csv(module=module, csv_path=path, default_qtype=qtype)
+
+    def _import_questions_csv(self, module: str, csv_path, default_qtype: str):
+        self.create_tables()
+        csv_path = Path(csv_path)
+
+        conn = self.connect()
+        cur = conn.cursor()
+
+        with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                level_raw = row.get("level", "1")
+                try:
+                    level = int(level_raw)
+                except ValueError:
+                    level = 1
+
+                question_type = (row.get("question_type") or default_qtype).strip()
+
+                # ortak alanlar
+                question = row.get("question")
+                option_a = row.get("option_a")
+                option_b = row.get("option_b")
+                option_c = row.get("option_c")
+                option_d = row.get("option_d")
+                correct_option = row.get("correct_option")
+
+                sentence_with_gap = row.get("sentence_with_gap")
+                option_1to6 = row.get("option_1to6") or row.get("option_1_2_3_4_5_6")  # uyumluluk
+                correct_answer = row.get("correct_answer") or row.get("correct_option")
+
+                dialogue = row.get("dialogue")
+                statement = row.get("statement")
+                explanation = row.get("explanation")
+
+                cur.execute(
+                    """
+                    INSERT INTO questions (
+                        module, level, question_type,
+                        question, option_a, option_b, option_c, option_d, correct_option,
+                        sentence_with_gap, option_1to6, correct_answer,
+                        dialogue, statement,
+                        explanation
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    """,
+                    (
+                        module, level, question_type,
+                        question, option_a, option_b, option_c, option_d, correct_option,
+                        sentence_with_gap, option_1to6, correct_answer,
+                        dialogue, statement,
+                        explanation
+                    ),
+                )
+
+        conn.commit()

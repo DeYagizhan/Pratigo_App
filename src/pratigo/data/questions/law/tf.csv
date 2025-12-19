@@ -1,0 +1,31 @@
+module,level,question_type,statement,answer,correct_answer,explanation
+law,1,TF,A lawyer is a person who helps people understand the law and represents them in legal situations.,,T,A lawyer supports clients by giving legal help and representation.
+law,1,TF,A contract is an informal promise between two friends and does not need to be written.,,F,"A contract is a formal written agreement, not just a casual promise."
+law,1,TF,Legal cases are usually decided inside a court.,,T,A court is the place where judges make decisions about legal disputes.
+law,2,TF,A witness is someone who saw an event and can describe what happened in court.,,T,A witness gives information based on what they observed.
+law,2,TF,The defendant is the person who accuses someone else of committing a crime.,,F,"The defendant is the person accused, not the person making the accusation."
+law,2,TF,Evidence is used in court to help prove whether a person is guilty or not.,,T,Evidence supports the arguments presented during a trial.
+law,3,TF,The jury is a group of people who listen to the evidence and help decide the outcome of a trial.,,T,A jury reviews evidence and delivers a verdict in many legal systems.
+law,3,TF,A verdict is the process of presenting arguments during a trial.,,F,"A verdict is the final decision, not the process of argumentation."
+law,3,TF,A suspect is someone who may have been involved in a crime but has not yet been proven guilty.,,T,"A suspect is a person believed to be connected to a crime, but guilt is not confirmed."
+law,4,TF,The prosecution is responsible for proving that the defendant committed the crime.,,T,The prosecution presents evidence and arguments to show the defendant is guilty.
+law,4,TF,A testimony is the punishment a judge gives after a defendant is found guilty.,,F,"A testimony is a witness’s spoken statement, not a punishment."
+law,4,TF,A judge ensures the trial follows legal procedures and remains fair for both sides.,,T,"The judge manages the courtroom, ensures fairness, and interprets the law."
+law,5,TF,A felony is considered a more serious crime than a misdemeanor.,,T,"Felonies involve major offenses, while misdemeanors are minor crimes."
+law,5,TF,"If someone believes the court’s decision was incorrect, they can request an appeal.",,T,An appeal asks a higher court to review and possibly change a previous decision.
+law,5,TF,Jurisdiction refers to the amount of evidence needed to prove someone is guilty.,,F,"Jurisdiction is the legal authority a court has to hear a case, not evidence standards."
+law,6,TF,Litigation refers to resolving a dispute in court through a formal legal process.,,T,Litigation is the official court-based process for handling legal conflicts.
+law,6,TF,The plaintiff is the person being accused or sued in a legal case.,,F,The plaintiff files the complaint; the defendant is the one accused.
+law,6,TF,A settlement allows both parties to resolve their dispute without continuing the trial.,,T,A settlement is an agreement that avoids further litigation.
+law,7,TF,The burden of proof determines which party is responsible for showing evidence in a case.,,T,The burden of proof identifies who must prove their argument in court.
+law,7,TF,Cross-examination is used to question a witness from your own side in the trial.,,F,Cross-examination is when a witness is questioned by the opposing side’s attorney.
+law,7,TF,A legal precedent can influence how similar cases are decided in the future.,,T,Legal precedents guide courts when making decisions in comparable cases.
+law,8,TF,A tort is a civil wrong that causes harm and may result in the responsible party paying compensation.,,T,Tort law deals with wrongful acts that harm others and create liability.
+law,8,TF,An affidavit is a typed statement from a witness but does not need to be sworn under oath.,,F,"An affidavit must be a sworn written statement, signed under oath."
+law,8,TF,A breach of contract occurs when one party fails to follow the terms of an agreement.,,T,Breach of contract means not meeting the obligations agreed upon.
+law,9,TF,Judicial review allows courts to decide whether a law violates constitutional rights.,,T,Judicial review gives courts authority to examine whether government actions or laws align with the constitution.
+law,9,TF,"Procedural fairness focuses only on the final decision of a case, not on how the process was conducted.",,F,Procedural fairness concerns the process — ensuring both sides are treated equally and the legal steps are followed properly.
+law,9,TF,Evidence must meet certain legal requirements before it can be accepted as admissible evidence in court.,,T,"Courts only accept admissible evidence, which must follow strict legal standards for reliability and relevance."
+law,10,TF,A precedent-setting ruling can influence the outcome of future cases with similar facts.,,T,A precedent-setting ruling becomes a guiding example for judges deciding later cases.
+law,10,TF,"Legal immunity protects individuals from all lawsuits, regardless of their actions or role.",,F,Legal immunity applies only in specific circumstances—usually when officials act within their lawful authority.
+law,10,TF,Constitutional interpretation is the process of determining how the constitution applies to legal questions and government actions.,,T,Constitutional interpretation explains how constitutional principles should guide court decisions.

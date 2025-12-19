@@ -1,0 +1,156 @@
+module,level,question_type,dialogue,question,option_a,option_b,option_c,option_d,correct_option,explanation
+technical_services,1,dialogue_mcq,"A: The washing machine stopped working this morning.
+B: Don’t worry, I can take a look at it.
+A: Do you think you can fix it today?
+B: ______",Choose the best reply for Speaker B.,"Yes, I just need to repair it with the right tool.","No, I think the machine wants to sleep.",I will buy a new car instead.,I don’t know where the kitchen is.,option_a,Option A fits the context and uses the correct vocabulary related to fixing a machine.
+technical_services,1,dialogue_mcq,"Technician: We’re ready to start the installation.
+Supervisor: Do we have everything we need?
+Technician: Yes, all the ______ is in the truck.
+Supervisor: Great, let’s begin.",Choose the sentence that correctly completes the dialogue.,equipment,holidays,sandwiches,visitors,option_a,Only “equipment” makes sense in a technical work context.
+technical_services,1,dialogue_mcq,"Customer: When will the technician come to set up the new air conditioner?
+Receptionist: ______
+Customer: Perfect, I’ll be at home then.",Choose the option that makes the dialogue meaningful.,The sun is very bright today.,He will install it tomorrow morning,I don’t know how to cook pasta.,The air conditioner is a very old machine.,option_b,Option B logically answers the customer’s question about installation time.
+technical_services,1,dialogue_mcq,"Worker: Should I start working on the electrical panel now?
+Supervisor: Not yet. ______
+Worker: Right, I’ll get them now.",Choose the option that completes the meaning of the dialogue.,We don’t have any meetings today.,The weather is very nice today.,Please bring me some coffee.,You need to wear safety gloves first.,option_d,Option D fits the safety context and directly relates to electrical work.
+technical_services,2,dialogue_mcq,"Technician: The elevator stopped again this morning.
+Engineer: Do you know what caused it?
+Technician: Yes, there was a small ______ in the control panel.
+Engineer: Oh, that explains the issue.",Which option correctly completes the technician’s sentence?,holiday trip,malfunction,celebration,new order,option_b,“Malfunction” is the only term that fits a technical problem in the control panel.
+technical_services,2,dialogue_mcq,"Electrician: I’m going to check the power lines now.
+Supervisor: Wait. ______
+Electrician: Right, I’ll grab them from the locker.",Choose the sentence that best completes the dialogue.,The cables are already repaired.,You need to put on your protective gear first.,The weather is too cold outside.,We don’t have enough staff today.,option_b,The supervisor logically reminds the electrician to wear protective safety equipment.
+technical_services,2,dialogue_mcq,"Factory Manager: Why is the machine offline today?
+Technician: ______
+Factory Manager: Good, it’s important to keep everything running smoothly.",Choose the answer that keeps the dialogue meaningful.,It’s under scheduled maintenance.,I didn’t sleep well last night.,The machine likes to rest on Tuesdays.,: I’m going home early today.,option_a,“Scheduled maintenance” explains clearly why the machine is offline.
+technical_services,2,dialogue_mcq,"Inspector: Before you start working on the wiring, have you checked if the power is off?
+Technician: ______
+Inspector: Good. Safety always comes first.",Choose the option that correctly completes the meaning.,"Yes, I used a voltage tester to confirm everything is safe.",I want to repaint the wall tomorrow.,The office is very noisy today.,"No, but I think the lights look nice.",option_a,Option A logically fits a safety discussion about checking power before work.
+technical_services,3,dialogue_mcq,"IT Support: The computer still isn’t turning on.
+Technician: Did you already try basic troubleshooting steps?
+IT Support: ______
+Technician: Alright, then I’ll run a deeper diagnostic.",Choose the best response.,"Yes, I checked the cables and restarted the system.",I think the computer wants a break.,My lunch was very good today.,The room is too cold to work.,option_a,Option A is the only response that logically answers a technical troubleshooting question.
+technical_services,3,dialogue_mcq,"Mechanic: The engine is making a strange noise.
+Assistant: Why does that happen?
+Mechanic: ______
+Assistant: Then we should apply some immediately.",Select the sentence that fits the dialogue.,Because the car windows are dirty.,It happens when proper lubrication is missing.,I forgot my tools at home.,The customer doesn’t like driving fast.,option_b,Lack of lubrication causes friction and noise in mechanical parts.
+technical_services,3,dialogue_mcq,"Electrician: The lights in the warehouse keep flickering.
+Supervisor: What do you think is causing it?
+Electrician: ______
+Supervisor: Then we need to repair it before tonight’s shift.",Choose the most logical answer.,The chairs are not in the right place.,The paint on the wall is too old.,I want to check the air conditioner first.,There is a problem in the main circuit.,option_d,Flickering lights are commonly caused by issues in the electrical circuit.
+technical_services,3,dialogue_mcq,"Engineer: The machine suddenly shut down during production.
+Technician: Do we know the cause yet?
+Engineer: ______
+Technician: Then replacing that part should solve the issue.",Choose the option that best completes the meaning.,I don’t like working in this department.,The weather outside is very windy today.,"Yes, a key component overheated and triggered a system failure.",Our team will have a pizza party later.,,Option C is the only choice that fits both the technical context and the follow-up statement.
+technical_services,4,dialogue_mcq,"Lab Technician: The sensor is giving different readings each time.
+Engineer: Did you check what might be causing the inconsistency?
+Lab Technician: ______
+Engineer: Good. After that, we can verify the results again.",Choose the most suitable reply.,"Yes, it probably needs calibration to measure accurately.",The sensor doesn’t like cold weather.,I think the table is too small.,I didn’t bring my lunch today.,option_a,"Calibration is required when a sensor gives inconsistent readings, making option A logically correct."
+technical_services,4,dialogue_mcq,"Maintenance Worker: The machine is making louder noises than usual.
+Supervisor: Is it something serious?
+Maintenance Worker: ______
+Supervisor: Then we should replace the damaged parts soon.",Select the best sentence to complete the dialogue.,The weather is too hot today.,It’s just normal wear and tear from long use.,I want to take the afternoon off.,The lights in the hallway are broken.,option_b,"“Wear and tear” explains gradual damage caused by long-term use, fitting the situation."
+technical_services,4,dialogue_mcq,"Electrician: Before we install the new system, we need to check the wiring.
+Safety Officer: What’s the most important thing to verify first?
+Electrician: ______
+Safety Officer: Exactly. Without that, the risk of electric shock is too high.",Choose the option that keeps the dialogue meaningful.,The colors of the wires look nice.,We should confirm that proper grounding is in place.,The air in the room feels too dry.,I’m not good at lifting heavy tools.,option_b,"Proper grounding is essential for electrical safety, making option B the only logical answer."
+technical_services,4,dialogue_mcq,"Operator: The alarm went off and the system suddenly stopped.
+Chief Engineer: Why did the system shut down so quickly?
+Operator: ______
+Chief Engineer: Good. That means the equipment is protected from further damage.",Choose the option that best completes the meaning.,We forgot to clean the office windows.,The team is planning a birthday party later.,The emergency shutdown was activated automatically.,I don’t really understand how the machine works.,option_c,"A sudden system stop triggered by an alarm indicates an emergency shutdown, so option C fits perfectly."
+technical_services,5,dialogue_mcq,"Technician: The production line stopped again this morning.
+Engineer: Did you find out why?
+Technician: ______
+Engineer: That should help us prevent it from happening again.",Choose the most suitable reply.,I forgot my lunch at home.,The weather was very cold today.,I think the machines don’t like working early.,"Yes, the fault detection software identified an error in the motor.",option_d,"Fault detection is used to identify system errors, which fits perfectly with the engineer’s question."
+technical_services,5,dialogue_mcq,"New Employee: I’m not sure how to start this machine.
+Supervisor: Did you check the instructions?
+New Employee: ______
+Supervisor: Good. It usually explains every step clearly.",Select the best sentence to complete the conversation.,"No, but I read a book about cooking yesterday.","Yes, the user manual shows exactly what to do.",The machine looks scary to me.,I forgot where I left my phone.,option_b,The user manual is the appropriate document for operating machinery.
+technical_services,5,dialogue_mcq,"Factory Manager: Half of the lights in the warehouse went out at the same time.
+Electrician: That usually happens because of a problem with ______.
+Factory Manager: Then we should check the electrical panels immediately.",Choose the option that keeps the dialogue meaningful.,my work schedule,power distribution,the workers’ uniforms,the cleaning supplies,option_b,A power distribution issue commonly causes simultaneous power loss in multiple areas.
+technical_services,5,dialogue_mcq,"Maintenance Lead: The lift is moving much slower than usual.
+Technician: Do you know why?
+Maintenance Lead: ______
+Technician: That explains the problem — let’s fix it before the next shift.",Select the option that best completes the meaning.,We need to decorate the elevator with new lights.,The lift is afraid of going too high.,I think the hydraulic pressure has dropped below normal levels.,The workers said the music in the lift is too loud.,option_a,"Low hydraulic pressure directly affects lift speed, making option A the only logical choice."
+technical_services,6,dialogue_mcq,"Operations Manager: Our production line has been slower this week.
+Process Engineer: Did you identify what caused the delay?
+Operations Manager: ______
+Process Engineer: Then improving that should increase our output.",Choose the most suitable reply.,"Yes, the operational efficiency dropped due to outdated software.",I think the machines are bored of working.,The warehouse paint color is too dark.,I forgot to bring my toolbox.,option_a,"Reduced operational efficiency explains lower production speed, making option A the meaningful answer."
+technical_services,6,dialogue_mcq,"Warehouse Worker: The lift suddenly stopped while we were moving boxes.
+Safety Inspector: Was it overloaded?
+Warehouse Worker: ______
+Safety Inspector: Then that’s why it shut down automatically.",Select the sentence that best completes the dialogue.,The view from the lift was very nice.,"Yes, we exceeded its load capacity without noticing.",I think the workers were talking too loudly.,The lift didn’t like the music playing inside.,option_b,Exceeding load capacity is a direct and realistic cause for an automatic lift shutdown.
+technical_services,6,dialogue_mcq,"Electrician: All the lights in the west wing went off at the same time.
+Supervisor: That seems unusual. What do you think caused it?
+Electrician: ______
+Supervisor: Then we need to inspect the wiring immediately.",Choose the option that keeps the dialogue logical.,The air conditioner smells strange today.,I think someone changed the office chairs.,The cleaning team forgot to mop the floor.,The system failed because of a short circuit in the main panel.,option_d,A short circuit is a direct and technical cause for a full lighting failure.
+technical_services,6,dialogue_mcq,"Quality Auditor: The new installation didn’t pass the safety review.
+Project Engineer: Do we know what went wrong?
+Quality Auditor: ______
+Project Engineer: Then we must correct it before the next inspection.",Choose the option that best completes the meaning.,The temperature outside was too low.,"Yes, a root cause analysis showed it didn’t meet compliance standards.",The team wants a longer lunch break.,I think the logo on the machine looks old.,option_b,Combining “root cause analysis” and “compliance standards” explains why an installation fails a safety review.
+technical_services,7,dialogue_mcq,"Operations Manager: We’ve had fewer unexpected breakdowns this quarter.
+Senior Technician: That’s great news. What changed?
+Operations Manager: ______
+Senior Technician: That explains the improvement.",Choose the most suitable reply.,We introduced predictive maintenance to identify failures early.,The office cafeteria added new meals.,We painted the machines blue.,I bought a new phone last week.,option_a,"Predictive maintenance directly reduces unexpected breakdowns, making option A the logical answer."
+technical_services,7,dialogue_mcq,"Site Supervisor: Are we ready to begin work on the electrical panel?
+Safety Officer: Not yet.
+Site Supervisor: Why not?
+Safety Officer: ______
+Site Supervisor: Good. We can’t begin without it.",Select the sentence that best completes the dialogue.,The workers forgot their lunch bags.,The lighting in the room is too bright.,The team is still completing the hazard assessment.,I think we should repaint the walls.,option_c,"A hazard assessment must be completed before starting technical work, so option A fits context."
+technical_services,7,dialogue_mcq,"IT Specialist: Several computers shut down suddenly last night.
+Network Engineer: That’s unusual. Do we know the reason?
+IT Specialist: ______
+Network Engineer: Then we need to check the voltage regulator.",Choose the logical completion.,The coffee machine was too loud.,One of the employees brought a new plant to the office.,There was a power surge when lightning struck nearby.,I forgot to charge my phone.,option_c,A power surge caused by lightning is a realistic reason for multiple computers shutting down.
+technical_services,7,dialogue_mcq,"Engineer: The metal pipes loosened again during yesterday’s heatwave.
+Assistant: Do we know why this keeps happening?
+Engineer: ______
+Assistant: Then we need to choose materials with better heat resistance next time.",Select the option that best completes the meaning.,The specification sheet was printed incorrectly.,It’s because thermal expansion increases pressure inside the pipes.,The workers didn’t like the new uniforms.,The toolbox was missing yesterday.,option_b,Thermal expansion explains why metal parts loosen in high temperatures.
+technical_services,8,dialogue_mcq,"Data Center Manager: The server response time has increased throughout the day.
+IT Analyst: Did you identify what’s causing it?
+Data Center Manager: ______
+IT Analyst: Then we need to reduce the load before peak hours.",Choose the most suitable reply.,"Yes, it’s clear performance degradation from continuous heavy usage.",I think the server is upset with us.,The lights in the hallway are too bright.,I forgot to bring my headphones.,option_a,Performance degradation explains progressively slower systems under heavy load.
+technical_services,8,dialogue_mcq,"Project Manager: Are the final units ready for shipment?
+Quality Engineer: Not yet.
+Project Manager: What’s the delay?
+Quality Engineer: ______
+Project Manager: That’s fine; accuracy matters more than speed.",Select the best sentence to complete the dialogue.,The office printer isn’t working today.,We’re completing a final round of quality assurance checks.,I want to try a new coffee flavor.,The workers asked for new uniforms.,option_b,"Quality assurance checks are performed before shipment, making option B the logical continuation."
+technical_services,8,dialogue_mcq,"Maintenance Lead: The power suddenly cut off in the production area.
+Electrical Engineer: That can happen when the system draws too much current.
+Maintenance Lead: ______
+Electrical Engineer: Then we need to redistribute the load across different breakers.",Choose the logical completion.,I think the workers were talking loudly.,A circuit overload is likely the cause.,Someone changed the office decorations.,I forgot my toolkit in the car.,option_b,"Circuit overload is a direct, technical explanation for sudden power loss."
+technical_services,8,dialogue_mcq,"Inspector: Why was the motor replaced so soon? It was installed only last year.
+Maintenance Engineer: ______
+Inspector: Then replacing it was the right decision.",Choose the correct response.,I think the motor didn’t like the room temperature.,The team wanted a more modern machine.,The color didn’t match the rest of the equipment.,Vibration analysis showed severe internal wear that couldn’t be repaired.,option_d,"Vibration analysis is used to detect internal mechanical wear, justifying early replacement."
+technical_services,9,dialogue_mcq,"Civil Engineer: The support beams showed unexpected deformation during the last inspection.
+Project Director: That’s concerning. What does this imply for the building’s safety?
+Civil Engineer: ______
+Project Director: Then we need to reinforce the beams immediately.",Choose the most appropriate response.,It suggests the structural integrity has been compromised.,The beams are upset because the room is cold.,I think the workers didn’t like the new helmets.,The walls might need a different color.,option_a,A deformation in support beams directly relates to compromised structural integrity.
+technical_services,9,dialogue_mcq,"Materials Scientist: The cooling system is still overheating.
+Engineer: That’s surprising. We upgraded several parts last week.
+Materials Scientist: ______
+Engineer: Then we must replace those components before they fail completely.",Select the sentence that correctly completes the dialogue.,The technicians want a new coffee machine.,"The material used has low thermal conductivity, so it can’t dissipate heat efficiently.",I think the cables look more stylish now.,Someone forgot to clean the laboratory windows.,option_b,"Low thermal conductivity prevents heat dissipation, making overheating likely."
+technical_services,9,dialogue_mcq,"Factory Manager: Several machines shut down simultaneously during peak production.
+Electrical Engineer: That pattern is unusual. What do you think caused it?
+Factory Manager: ______
+Electrical Engineer: Then we need to stabilize voltage levels immediately.",Choose the option that keeps the dialogue meaningful.,The workers were talking too loudly at noon.,The power regulation system failed to manage sudden voltage fluctuations.,The cafeteria menu changed yesterday.,I misplaced my safety gloves.,option_b,A failure in a power regulation system would logically cause multiple machines to shut down at once.
+technical_services,9,dialogue_mcq,"Lead Engineer: The entire production line shut down for the third time this week.
+Diagnostics Specialist: Have we identified the source yet?
+Lead Engineer: ______
+Diagnostics Specialist: Then isolating that component should prevent further interruptions.",Select the option that best completes the meaning.,The technicians want to repaint the workshop.,We think the shutdown happened because of high room temperature.,I believe the machines are just tired from constant use.,"es, systemic fault isolation revealed a critical failure point in the central module.",option_d,"Systemic fault isolation is used to locate the exact malfunction source, while a critical failure point explains repeated full-line shutdowns."
+technical_services,10,dialogue_mcq,"IT Director: Our data center remained fully operational even after two servers failed this morning.
+Systems Architect: That’s impressive. How did we avoid downtime?
+IT Director: ______
+Systems Architect: Good. That design approach saved us today.",Choose the correct completion.,The servers simply needed more coffee.,Everyone arrived early today.,We implemented a redundancy architecture that keeps services running even during failures.,The internet was faster than usual.,option_c,Redundancy architecture ensures continued operation despite component failures.
+technical_services,10,dialogue_mcq,"Quality Manager: The backup cooling system activated twice during last night’s temperature spike.
+Reliability Engineer: That indicates the primary cooling unit is unstable. Do we know why?
+Quality Manager: ______
+Reliability Engineer: Then we need to redesign that part of the system before it fails again.",Select the option that best completes the meaning.,The team wants longer lunch breaks on Fridays.,Someone parked in the wrong spot this morning.,"Yes, an FMEA showed that a critical component lacks redundancy architecture.",I think the cooling unit dislikes working at night.,option_c,"An FMEA identifies failure types and risks, and lack of redundancy architecture explains repeated activation of backup systems."
+technical_services,10,dialogue_mcq,"Systems Engineer: The new monitoring device isn't communicating with the main network.
+Integration Specialist: That’s strange. All other devices connected without issues.
+Systems Engineer: ______
+Integration Specialist: Then we must reconfigure it before deployment.",Select the sentence that correctly completes the dialogue.,It seems the device doesn’t meet the required interoperability standard.,The device looks too modern for our taste.,Someone forgot to clean the server room.,The network cables are too colorful.,option_a,"If a device can't communicate with the network, lack of compliance with an interoperability standard is a realistic cause."
+technical_services,10,dialogue_mcq,"Cloud Operations Lead: The servers experienced multiple slowdowns during peak traffic yesterday.
+DevOps Engineer: That usually means the traffic wasn’t distributed properly.
+Cloud Operations Lead: ______
+DevOps Engineer: Then we must adjust it before the next high-traffic period.",Choose the option that keeps the dialogue meaningful.,I think the office chairs were moved around.,The team wants to repaint the break room.,The load balancing algorithm didn’t distribute the requests evenly.,Someone forgot to order more coffee.,option_c,Improper load balancing directly explains server slowdowns under heavy traffic.

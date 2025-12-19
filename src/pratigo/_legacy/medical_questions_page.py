@@ -14,8 +14,6 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, QTimer
 
-from pratigo.database.database_manager import DatabaseManager
-
 
 PASS_SCORE = 15  # 17 sorudan 15 doğru
 
@@ -32,14 +30,17 @@ class MedicalQuestionsPage(QWidget):
         - tf
     """
 
-    def __init__(self, on_back, on_progress_changed=None, parent=None):
+    # ✅ db parametresi eklendi (shared db kullanacağız)
+    def __init__(self, on_back, on_progress_changed=None, db=None, parent=None):
         super().__init__(parent)
         self.on_back = on_back
         self.on_progress_changed = on_progress_changed
 
-        self.db = DatabaseManager()
-        self.db.create_tables()
-        self.db.init_progress_for_module("medical")
+        # ✅ Artık burada DB oluşturma / tablo init YOK
+        # Bunlar bootstrap_database() tarafından app açılışında 1 kez yapılır.
+        self.db = db
+        if self.db is None:
+            raise ValueError("MedicalQuestionsPage requires a shared 'db' instance (got None).")
 
         # quiz state
         self.selected_level: int | None = None

@@ -1,3 +1,5 @@
+import inspect
+
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -38,6 +40,8 @@ class BaseModulePage(QWidget):
         module_display_name: str,
         subtitle_text: str,
         go_back_callback,
+        audio=None,  # ✅ NEW (optional): AudioManager
+        open_settings_callback=None,  # ✅ NEW: Settings navigation (global)
         parent=None,
     ):
         super().__init__(parent)
@@ -46,6 +50,8 @@ class BaseModulePage(QWidget):
         self.module_display_name = module_display_name
         self.subtitle_text = subtitle_text
         self.go_back_callback = go_back_callback
+        self.audio = audio  # ✅ NEW
+        self.open_settings_callback = open_settings_callback  # ✅ NEW
 
         # Learn state
         self.current_level = None
@@ -63,12 +69,28 @@ class BaseModulePage(QWidget):
         self.level_learn_page = self._build_level_learn_page()
 
         # Generic Questions Page (module parameter decides which content to load)
-        self.questions_page = QuestionsPage(
+        # ✅ IMPORTANT:
+        # QuestionsPage signature may differ between versions.
+        # We pass open_settings_callback ONLY if it exists in the signature
+        # to avoid TypeError / breaking changes.
+        qp_kwargs = dict(
             db=self.db,
             module=self.module_key,
             on_back=lambda: self.stack.setCurrentWidget(self.main_menu_page),
             on_progress_changed=self.on_progress_changed,
+            audio=self.audio,
         )
+
+        if self.open_settings_callback is not None:
+            try:
+                sig = inspect.signature(QuestionsPage.__init__)
+                if "open_settings_callback" in sig.parameters:
+                    qp_kwargs["open_settings_callback"] = self._open_settings
+            except Exception:
+                # If inspect fails for any reason, we simply do not pass it.
+                pass
+
+        self.questions_page = QuestionsPage(**qp_kwargs)
 
         self.stack.addWidget(self.main_menu_page)     # 0
         self.stack.addWidget(self.learn_levels_page)  # 1
@@ -77,12 +99,42 @@ class BaseModulePage(QWidget):
 
         self.stack.setCurrentWidget(self.main_menu_page)
 
+    # ✅ tiny helper (safe)
+    def _click(self):
+        if self.audio:
+            self.audio.play_click()
+
+    # ✅ NEW: global settings opener (safe)
+    def _open_settings(self):
+        self._click()
+        if callable(self.open_settings_callback):
+            self.open_settings_callback()
+
+    # ✅ NEW: small UI helper - settings button row (non-invasive)
+    def _add_settings_button_row(self, layout: QVBoxLayout):
+        """
+        Adds a simple top row with a Settings button aligned right.
+        Does NOT change navigation logic, only adds accessibility.
+        """
+        row = QHBoxLayout()
+        row.addStretch()
+
+        btn = QPushButton("⚙ Settings")
+        btn.setMinimumHeight(32)
+        btn.clicked.connect(self._open_settings)
+
+        row.addWidget(btn)
+        layout.addLayout(row)
+
     # =========================================================
     # PAGE 0: MAIN MENU
     # =========================================================
     def _build_main_menu_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
+
+        # ✅ Settings accessible here too
+        self._add_settings_button_row(layout)
 
         title = QLabel(f"{self.module_display_name} Module")
         f = title.font()
@@ -113,9 +165,10 @@ class BaseModulePage(QWidget):
         back_button.setMinimumHeight(35)
         layout.addWidget(back_button)
 
-        learn_button.clicked.connect(self.open_learn_levels)
-        questions_button.clicked.connect(lambda: self.stack.setCurrentWidget(self.questions_page))
-        back_button.clicked.connect(self.go_back_callback)
+        # ✅ click sound on non-quiz buttons
+        learn_button.clicked.connect(lambda: (self._click(), self.open_learn_levels()))
+        questions_button.clicked.connect(lambda: (self._click(), self.stack.setCurrentWidget(self.questions_page)))
+        back_button.clicked.connect(lambda: (self._click(), self.go_back_callback()))
 
         return page
 
@@ -125,6 +178,9 @@ class BaseModulePage(QWidget):
     def _build_learn_levels_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
+
+        # ✅ Settings accessible here too
+        self._add_settings_button_row(layout)
 
         title = QLabel(f"{self.module_display_name} – Learn Levels")
         tf = title.font()
@@ -146,7 +202,8 @@ class BaseModulePage(QWidget):
         for lvl in range(1, 11):
             btn = QPushButton(f"Level {lvl}")
             btn.setMinimumHeight(35)
-            btn.clicked.connect(lambda _, x=lvl: self.show_level_learn(x))
+            # NOTE: Level buttons are also not quiz options -> click is OK
+            btn.clicked.connect(lambda _, x=lvl: (self._click(), self.show_level_learn(x)))
             layout.addWidget(btn)
             self.learn_level_buttons[lvl] = btn
 
@@ -154,7 +211,7 @@ class BaseModulePage(QWidget):
 
         back_button = QPushButton(f"Back to {self.module_display_name} Menu")
         back_button.setMinimumHeight(35)
-        back_button.clicked.connect(lambda: self.stack.setCurrentWidget(self.main_menu_page))
+        back_button.clicked.connect(lambda: (self._click(), self.stack.setCurrentWidget(self.main_menu_page)))
         layout.addWidget(back_button)
 
         return page
@@ -187,6 +244,9 @@ class BaseModulePage(QWidget):
     def _build_level_learn_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
+
+        # ✅ Settings accessible here too
+        self._add_settings_button_row(layout)
 
         self.level_title_label = QLabel(f"{self.module_display_name} – Level ? Terms")
         f = self.level_title_label.font()
@@ -235,12 +295,12 @@ class BaseModulePage(QWidget):
         nav.addWidget(self.next_button)
         layout.addLayout(nav)
 
-        self.prev_button.clicked.connect(self._show_previous)
-        self.next_button.clicked.connect(self._show_next)
+        self.prev_button.clicked.connect(lambda: (self._click(), self._show_previous()))
+        self.next_button.clicked.connect(lambda: (self._click(), self._show_next()))
 
         back_btn = QPushButton("Back to Levels")
         back_btn.setMinimumHeight(35)
-        back_btn.clicked.connect(lambda: self.stack.setCurrentWidget(self.learn_levels_page))
+        back_btn.clicked.connect(lambda: (self._click(), self.stack.setCurrentWidget(self.learn_levels_page)))
         layout.addWidget(back_btn)
 
         layout.addStretch()

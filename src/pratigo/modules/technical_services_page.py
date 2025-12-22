@@ -8,7 +8,7 @@ class TechnicalServicesPage(BaseModulePage):
     - module_key must match DB + progress key: technical_services
     """
 
-    def __init__(self, db, go_back_callback, parent=None):
+    def __init__(self, db, go_back_callback, audio=None, parent=None):
         super().__init__(
             db=db,
             module_key="technical_services",
@@ -18,5 +18,6 @@ class TechnicalServicesPage(BaseModulePage):
                 "First, learn key terms, then test yourself with questions."
             ),
             go_back_callback=go_back_callback,
+            audio=audio,   # ✅ NEW
             parent=parent,
         )

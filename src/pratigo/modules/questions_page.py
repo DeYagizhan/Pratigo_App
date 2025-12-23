@@ -1,5 +1,6 @@
-import random
 import traceback
+import random
+from pathlib import Path
 
 from PyQt6.QtWidgets import (
     QWidget,
@@ -14,32 +15,26 @@ from PyQt6.QtWidgets import (
     QProgressBar,
 )
 from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QPixmap
+
+from pratigo.ui.question_image_resolver import resolve_question_image_path
 
 
-PASS_SCORE = 15  # 17 sorudan 15 doğru
+PASS_SCORE = 15  # 17 soruda 15 doğru
 
 
 class QuestionsPage(QWidget):
     """
-    Generic quiz page (module-based)
+    Quiz Page (module-based) with:
+    ✅ Shuffle enabled
+    ✅ Correct image mapping even with shuffle
+    ✅ Proper image size (1024x1024 handled)
 
-    Screens:
-    1) Level Select (locked/unlocked)
-    2) Quiz Screen (supports 5 types):
-        - multiple choice
-        - fill-in-the-blank
-        - word_bank_gap
-        - dialogue_mcq
-        - tf
-    3) Finish Screen:
-        - Passed/Failed
-        - Score + Percent
-        - Retry / Back to Levels
-        - Next Level (if unlocked & has questions)
-
-    UI:
-    - Linear progress bar in quiz
-    - Settings button visible on ALL screens
+    Key idea:
+    - DB returns questions ordered by id (you fixed it).
+    - We build image index mapping BEFORE shuffle (stable order).
+    - Then we shuffle questions for random gameplay.
+    - During show_question we resolve image via (qid -> index_within_type).
     """
 
     def __init__(
@@ -72,6 +67,11 @@ class QuestionsPage(QWidget):
         self.current_question: dict | None = None
         self.score: int = 0
         self._quiz_finished = False
+
+        # image mapping state
+        # maps question_id -> index_within_type (0-based)
+        self._img_index_map: dict[int, int] = {}
+        self._current_pixmap: QPixmap | None = None
 
         root = QVBoxLayout(self)
         self.stack = QStackedLayout()
@@ -162,12 +162,158 @@ class QuestionsPage(QWidget):
         return row
 
     def _update_quiz_progress_ui(self):
-        if not hasattr(self, "quiz_progress_label") or not hasattr(self, "quiz_progress_bar"):
-            return
         total = max(1, len(self.questions))
         current = min(self.current_index + 1, total)
         self.quiz_progress_label.setText(f"Question {current}/{total}")
         self.quiz_progress_bar.setValue(int((current / total) * 100))
+
+    # =========================================================
+    # QUESTION TYPE NORMALIZATION
+    # =========================================================
+    def _normalize_qtype(self, qtype: str) -> str:
+        qt = (qtype or "").strip().lower()
+
+        # MCQ variants
+        if qt in ("multiple choice", "mcq", "multiple-choice", "multiplechoice"):
+            return "mcq"
+
+        # Fill blank variants
+        if qt in ("fill_blank", "fill blank", "fill-in-the-blank", "fill in the blank"):
+            return "fill_blank"
+
+        # Word bank
+        if qt in ("word_bank_gap", "word bank gap", "wordbank_gap"):
+            return "word_bank_gap"
+
+        # Dialogue MCQ
+        if qt in ("dialogue_mcq", "dialogue mcq"):
+            return "dialogue_mcq"
+
+        # True/False
+        if qt in ("tf", "true/false", "true false", "true-false"):
+            return "tf"
+
+        return qt
+
+    # =========================================================
+    # IMAGE INDEX MAP (THE CORE FIX)
+    # =========================================================
+    def _build_img_index_map_for_level(self, stable_questions: list[dict]):
+        """
+        IMPORTANT:
+        - stable_questions MUST be stable order (ORDER BY id from DB)
+        - we count per type and map qid -> index_within_type (0-based)
+
+        This mapping stays valid even after shuffle.
+        """
+        self._img_index_map = {}
+        counters: dict[str, int] = {}
+
+        for q in stable_questions:
+            qid = q.get("id")
+            if not isinstance(qid, int):
+                continue
+
+            t = self._normalize_qtype(q.get("question_type") or "")
+            counters.setdefault(t, 0)
+
+            idx = counters[t]
+            counters[t] += 1
+
+            self._img_index_map[qid] = idx
+
+    # =========================================================
+    # IMAGE RENDERING (SIZE FIX)
+    # =========================================================
+    def _assets_dir(self) -> Path:
+        # src/pratigo/modules/questions_page.py -> parents[1] = src/pratigo
+        return Path(__file__).resolve().parents[1] / "assets"
+
+    def _update_question_image(self):
+        if self.selected_level is None or not self.current_question:
+            self.question_image.hide()
+            self.question_image.clear()
+            self._current_pixmap = None
+            return
+
+        qtype = self._normalize_qtype(self.current_question.get("question_type") or "")
+        qid = self.current_question.get("id")
+
+        idx_in_type = None
+        if isinstance(qid, int):
+            idx_in_type = self._img_index_map.get(qid)
+
+        if idx_in_type is None:
+            # fallback: don't show image rather than wrong image
+            self.question_image.hide()
+            self.question_image.clear()
+            self._current_pixmap = None
+            return
+
+        img_path = resolve_question_image_path(
+            assets_dir=self._assets_dir(),
+            module_key=self.module,
+            level=int(self.selected_level),
+            question_type=qtype,
+            index_within_type=int(idx_in_type),
+        )
+
+        if not img_path:
+            self.question_image.hide()
+            self.question_image.clear()
+            self._current_pixmap = None
+            return
+
+        pix = QPixmap(str(img_path))
+        if pix.isNull():
+            self.question_image.hide()
+            self.question_image.clear()
+            self._current_pixmap = None
+            return
+
+        self._current_pixmap = pix
+        self._update_image_frame_size()
+        self._apply_scaled_pixmap()
+
+
+    def _update_image_frame_size(self):
+        """
+        Make image frame responsive:
+        - target height = 45% of window height
+        - clamp to [240, 520]
+        """
+        h = max(1, self.height())
+        target = int(h * 0.45)
+
+        # clamp (feel free to tune)
+        target = max(240, min(520, target))
+
+        self.question_image.setFixedHeight(target)
+
+
+    def _apply_scaled_pixmap(self):
+        if not self._current_pixmap or self._current_pixmap.isNull():
+            return
+
+        # Fit into label size without distortion
+        w = max(200, self.question_image.width())
+        h = max(200, self.question_image.height())
+
+        scaled = self._current_pixmap.scaled(
+            w,
+            h,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        self.question_image.setPixmap(scaled)
+        self.question_image.show()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "question_image") and self.question_image.isVisible():
+            self._update_image_frame_size()
+            self._apply_scaled_pixmap()
+
 
     # =========================================================
     # PAGE 1: LEVEL SELECT
@@ -234,6 +380,24 @@ class QuestionsPage(QWidget):
         prog_row.addWidget(self.quiz_progress_bar, 1)
         layout.addLayout(prog_row)
 
+        # ✅ IMAGE FRAME FIX (prevents 1024x1024 from breaking layout)
+        self.question_image = QLabel()
+        self.question_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.question_image.setMinimumHeight(220)
+
+        # ✅ allow growth; we will control height dynamically
+        self.question_image.setMaximumHeight(9999)
+
+        # optional: make it expand horizontally too
+        self.question_image.setSizePolicy(
+            self.question_image.sizePolicy().horizontalPolicy(),
+            self.question_image.sizePolicy().verticalPolicy()
+        )
+
+        self.question_image.setStyleSheet("border: 0px;")
+        self.question_image.hide()
+        layout.addWidget(self.question_image)
+
         self.question_label = QLabel("")
         self.question_label.setWordWrap(True)
         self.question_label.setStyleSheet("font-size: 16px; margin-top: 10px;")
@@ -265,7 +429,7 @@ class QuestionsPage(QWidget):
         self.tf_layout.addWidget(self.false_btn)
         layout.addLayout(self.tf_layout)
 
-        # Fill blank submit (NOT option => click OK)
+        # Fill blank submit
         self.fill_input = QLineEdit()
         self.fill_input.setPlaceholderText("Type the missing word.")
         self.fill_submit = QPushButton("Submit")
@@ -376,13 +540,18 @@ class QuestionsPage(QWidget):
         self.selected_level = level
         self._quiz_finished = False
 
-        all_q = self.db.get_questions_for_level(self.module, level)
-        if not all_q:
+        stable_q = self.db.get_questions_for_level(self.module, level)
+        if not stable_q:
             QMessageBox.warning(self, "No Data", f"No questions found for Level {level}.")
             return
 
-        random.shuffle(all_q)
-        self.questions = all_q
+        # ✅ Build mapping BEFORE shuffle (stable order from DB ORDER BY id)
+        self._build_img_index_map_for_level(stable_q)
+
+        # ✅ Shuffle for gameplay (your requirement)
+        random.shuffle(stable_q)
+
+        self.questions = stable_q
         self.current_index = 0
         self.score = 0
 
@@ -424,16 +593,19 @@ class QuestionsPage(QWidget):
 
         self._update_quiz_progress_ui()
         self.current_question = self.questions[self.current_index]
-        qtype = (self.current_question.get("question_type") or "").strip().lower()
+        qtype = self._normalize_qtype(self.current_question.get("question_type") or "")
 
-        if qtype in ("tf", "true/false", "true false"):
+        # ✅ Update image
+        self._update_question_image()
+
+        if qtype == "tf":
             statement = self.current_question.get("statement") or ""
             self.question_label.setText(statement)
             self.true_btn.setVisible(True)
             self.false_btn.setVisible(True)
             return
 
-        if qtype in ("fill-in-the-blank", "fill in the blank", "fill_blank"):
+        if qtype == "fill_blank":
             sent = self.current_question.get("sentence_with_gap") or ""
             self.question_label.setText(sent)
             self.fill_input.setVisible(True)
@@ -441,7 +613,7 @@ class QuestionsPage(QWidget):
             self.fill_input.setFocus()
             return
 
-        if qtype in ("word_bank_gap", "word bank gap"):
+        if qtype == "word_bank_gap":
             sent = self.current_question.get("sentence_with_gap") or ""
             self.question_label.setText(sent)
             raw = self.current_question.get("option_1to6") or ""
@@ -453,14 +625,14 @@ class QuestionsPage(QWidget):
                 self.bank_buttons[i].setVisible(True)
             return
 
-        if qtype in ("dialogue_mcq", "dialogue mcq"):
+        if qtype == "dialogue_mcq":
             dialogue = self.current_question.get("dialogue") or ""
             q = self.current_question.get("question") or ""
             self.question_label.setText(f"{dialogue}\n\n{q}")
             self._show_mcq_options()
             return
 
-        if qtype in ("multiple choice", "mcq"):
+        if qtype == "mcq":
             q = self.current_question.get("question") or ""
             self.question_label.setText(q)
             self._show_mcq_options()

@@ -354,11 +354,12 @@ class DatabaseManager:
         rows = cur.execute(
             """
             SELECT
-              question_type,
-              question, option_a, option_b, option_c, option_d, correct_option,
-              sentence_with_gap, option_1to6, correct_answer,
-              dialogue, statement,
-              explanation
+            id,
+            question_type,
+            question, option_a, option_b, option_c, option_d, correct_option,
+            sentence_with_gap, option_1to6, correct_answer,
+            dialogue, statement,
+            explanation
             FROM questions
             WHERE module = ? AND level = ?
             ORDER BY id ASC;
@@ -370,22 +371,24 @@ class DatabaseManager:
         for r in rows:
             out.append(
                 {
-                    "question_type": r[0],
-                    "question": r[1],
-                    "option_a": r[2],
-                    "option_b": r[3],
-                    "option_c": r[4],
-                    "option_d": r[5],
-                    "correct_option": r[6],
-                    "sentence_with_gap": r[7],
-                    "option_1to6": r[8],
-                    "correct_answer": r[9],
-                    "dialogue": r[10],
-                    "statement": r[11],
-                    "explanation": r[12],
+                    "id": r[0],                 # ✅ IMPORTANT
+                    "question_type": r[1],
+                    "question": r[2],
+                    "option_a": r[3],
+                    "option_b": r[4],
+                    "option_c": r[5],
+                    "option_d": r[6],
+                    "correct_option": r[7],
+                    "sentence_with_gap": r[8],
+                    "option_1to6": r[9],
+                    "correct_answer": r[10],
+                    "dialogue": r[11],
+                    "statement": r[12],
+                    "explanation": r[13],
                 }
             )
         return out
+
 
     # ------------------------
     # WORDS HELPERS

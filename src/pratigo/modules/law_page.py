@@ -1,4 +1,5 @@
 from pratigo.modules.module_page_base import BaseModulePage
+from pathlib import Path
 
 
 class LawPage(BaseModulePage):
@@ -20,3 +21,8 @@ class LawPage(BaseModulePage):
             audio=audio,   # ✅ NEW
             parent=parent,
         )
+        
+        
+        # ✅ Background wallpaper (Law)
+        base = Path(__file__).resolve().parents[1]  # .../src/pratigo
+        bg_path = base / "assets" / "backgrounds" / "law_bg.png"

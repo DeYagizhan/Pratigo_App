@@ -1,106 +1,199 @@
-import sys
+# C:\Users\yigit\OneDrive\Desktop\proje\Pratigo_App\src\pratigo\main.py
+
+from __future__ import annotations
+
+import inspect
 import os
+import shutil
+import sys
+import traceback
 from pathlib import Path
+from typing import Optional
 
-# --- PYTHON PATH DÜZENLEME (src klasörünü arama yoluna ekle) ---
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))   # .../src/pratigo
-SRC_DIR = os.path.dirname(CURRENT_DIR)                     # .../src
+# ------------------------------------------------------------
+# ✅ IMPORTANT: allow running this file directly (script mode)
+# If you run: python .../src/pratigo/main.py
+# Python must see .../Pratigo_App/src in sys.path so "import pratigo" works.
+# ------------------------------------------------------------
+_THIS_FILE = Path(__file__).resolve()
+_SRC_DIR = _THIS_FILE.parents[1]  # .../Pratigo_App/src
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
 
-if SRC_DIR not in sys.path:
-    sys.path.insert(0, SRC_DIR)
-# ---------------------------------------------------------------
+from PyQt6.QtWidgets import QApplication, QMainWindow, QMessageBox, QStackedWidget
 
-from PyQt6.QtWidgets import (
-    QApplication,
-    QMainWindow,
-    QWidget,
-    QVBoxLayout,
-    QLabel,
-    QPushButton,
-    QStackedWidget,
-)
-from PyQt6.QtCore import Qt
+from pratigo.database.bootstrap import bootstrap_database
+from pratigo.ui.audio_manager import AudioManager
+from pratigo.ui.theme import get_app_stylesheet
 
+from pratigo.modules.splash_video_page import SplashVideoPage
+from pratigo.modules.settings_page import SettingsPage
+from pratigo.modules.profile_page import ProfilePage
 from pratigo.modules.medical_page import MedicalPage
 from pratigo.modules.law_page import LawPage
 from pratigo.modules.technical_services_page import TechnicalServicesPage
 
-# ✅ NEW PAGES
-from pratigo.modules.start_page import StartPage
-from pratigo.modules.profile_page import ProfilePage
-from pratigo.modules.settings_page import SettingsPage
-
-# ✅ Audio manager (background + sfx)
-from pratigo.ui.audio_manager import AudioManager
-
-from pratigo.database.bootstrap import bootstrap_database
+# Main menu page (senin gerçek main menü sayfan)
+from pratigo.modules.main_menu_page import MainMenuPage
 
 
+# ------------------------------------------------------------
+# Paths
+# ------------------------------------------------------------
+def pkg_dir() -> Path:
+    return Path(__file__).resolve().parent
+
+
+def assets_dir() -> Path:
+    return pkg_dir() / "assets"
+
+
+def packaged_db_path() -> Path:
+    return pkg_dir() / "database" / "pratigo.db"
+
+
+def user_state_dir() -> Path:
+    # C:\Users\<you>\.pratigo
+    return Path.home() / ".pratigo"
+
+
+def user_db_path() -> Path:
+    return user_state_dir() / "pratigo.db"
+
+
+# ✅ NEW: persist avatar selection
+def user_avatar_path_file() -> Path:
+    return user_state_dir() / "selected_avatar_path.txt"
+
+
+def ensure_user_db() -> Path:
+    """
+    OneDrive içindeki db bazen kilit/izin çıkarabiliyor.
+    Bu yüzden packaged db'yi user klasörüne kopyalayıp oradan çalıştırıyoruz.
+    """
+    user_state_dir().mkdir(parents=True, exist_ok=True)
+
+    src = packaged_db_path()
+    dst = user_db_path()
+
+    if not src.exists():
+        raise FileNotFoundError(f"Packaged database not found: {src}")
+
+    # İlk kez ya da bozuksa kopyala
+    if not dst.exists():
+        shutil.copy2(src, dst)
+
+    return dst
+
+
+def bootstrap_database_safe():
+    """
+    bootstrap_database() imzası farklı olabilir.
+    - bootstrap_database()
+    - bootstrap_database(db_path=...)
+    - bootstrap_database(path=...)
+    - bootstrap_database(database_path=...)
+    gibi ihtimallere karşı güvenli çağrı.
+    """
+    db_file = ensure_user_db()
+
+    try:
+        sig = inspect.signature(bootstrap_database)
+        params = sig.parameters
+
+        # En yaygın isimler
+        if "db_path" in params:
+            return bootstrap_database(db_path=db_file)
+        if "database_path" in params:
+            return bootstrap_database(database_path=db_file)
+        if "path" in params:
+            return bootstrap_database(path=db_file)
+
+        # Hiç arg almıyorsa: geç, ama önce CWD'yi ayarlayalım
+        os.chdir(str(pkg_dir()))
+        return bootstrap_database()
+
+    except Exception:
+        # Son çare: yine de arg'sız dene
+        os.chdir(str(pkg_dir()))
+        return bootstrap_database()
+
+
+# ------------------------------------------------------------
+# Main Window
+# ------------------------------------------------------------
 class MainWindow(QMainWindow):
     def __init__(self, db):
         super().__init__()
 
         self.setWindowTitle("Pratigo – Practical English for Real Situations")
-        self.setGeometry(200, 200, 900, 600)
+        self.setMinimumSize(1000, 700)
 
-        # ✅ Shared DB (bootstrap'tan gelen)
         self.db = db
+        self.assets_dir = assets_dir()
+        self.audio = AudioManager(assets_dir=self.assets_dir)
 
-        # ✅ Assets + Audio
-        assets_dir = Path(__file__).resolve().parent / "assets"
-        self.audio = AudioManager(assets_dir=assets_dir)
-        self.audio.start_music()
-
-        # ✅ Stack navigation
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)
 
-        # ✅ Settings dönüş noktası (hangi sayfadan geldik)
+        # Return logic (Settings/Profile geri dönüş)
         self._return_widget = None
 
-        # -------------------------
+        # ✅ NEW: in-memory avatar path state (and persisted)
+        self._avatar_path: Optional[str] = self._load_saved_avatar_path()
+
         # Pages
-        # -------------------------
-        # Start page
-        self.start_page = StartPage(on_start=self.show_main_menu, audio=self.audio)
+        self.main_menu = MainMenuPage(
+            assets_dir=self.assets_dir,
+            on_medical=self.show_medical_page,
+            on_law=self.show_law_page,
+            on_technical_services=self.show_technical_services_page,
+            open_profile=self.open_profile,
+            open_settings=self.open_settings,
+            get_avatar_path=self.get_current_avatar_path,
+        )
 
-        # Main menu + modules
-        self.main_menu = self._build_main_menu()
+        self.medical_page = MedicalPage(
+            db=self.db,
+            go_back_callback=self.show_main_menu,
+            audio=self.audio,
+        )
+        self.law_page = LawPage(
+            db=self.db,
+            go_back_callback=self.show_main_menu,
+            audio=self.audio,
+        )
+        self.technical_page = TechnicalServicesPage(
+            db=self.db,
+            go_back_callback=self.show_main_menu,
+            audio=self.audio,
+        )
 
-        self.medical_page = MedicalPage(db=self.db, go_back_callback=self.show_main_menu, audio=self.audio)
-        self.law_page = LawPage(db=self.db, go_back_callback=self.show_main_menu, audio=self.audio)
-        self.technical_page = TechnicalServicesPage(db=self.db, go_back_callback=self.show_main_menu, audio=self.audio)
-
-        # Profile + Settings
-        # ✅ Profile'a settings callback ver (ProfilePage bunu destekliyorsa çalışır, desteklemiyorsa sorun çıkarmaz)
+        # Profile + Settings (geri dönüş: geldiği sayfaya)
+        # ProfilePage imzası farklı olabilir diye güvenli kuruyoruz.
         try:
             self.profile_page = ProfilePage(
                 db=self.db,
-                on_back=self.show_main_menu,
+                on_back=self.close_profile,
                 audio=self.audio,
-                open_settings_callback=self.open_settings
+                open_settings_callback=self.open_settings,
+                get_avatar_path=self.get_current_avatar_path,
+                set_avatar_path=self.set_current_avatar_path,  # ✅ avatar change comes here
             )
         except TypeError:
-            # Eski ProfilePage signature'ı için fallback
-            self.profile_page = ProfilePage(db=self.db, on_back=self.show_main_menu, audio=self.audio)
+            self.profile_page = ProfilePage(db=self.db, on_back=self.close_profile, audio=self.audio)
 
-        # ✅ Settings artık "geri" yapınca geldiği sayfaya dönecek
         self.settings_page = SettingsPage(audio_manager=self.audio, on_back=self.close_settings)
 
-        # ✅ Modüllere settings callback enjekte et (BaseModulePage bunu runtime okur)
-        for page in (self.medical_page, self.law_page, self.technical_page):
-            if hasattr(page, "open_settings_callback"):
-                page.open_settings_callback = self.open_settings
+        # Splash video
+        self.splash_page = SplashVideoPage(
+            assets_dir=self.assets_dir,
+            on_finished=self.show_main_menu,
+            audio_manager=self.audio,
+        )
 
-            # ✅ Eğer modül içinde questions_page instance varsa, ona da inject et
-            # (BaseModulePage QuestionsPage'i init ederken callback None kalmış olabilir)
-            if hasattr(page, "questions_page"):
-                qp = getattr(page, "questions_page")
-                if hasattr(qp, "open_settings_callback"):
-                    qp.open_settings_callback = self.open_settings
-
-        # Stack add
-        self.stack.addWidget(self.start_page)
+        # Stack add (sıra önemli)
+        self.stack.addWidget(self.splash_page)
         self.stack.addWidget(self.main_menu)
         self.stack.addWidget(self.medical_page)
         self.stack.addWidget(self.law_page)
@@ -108,102 +201,182 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.profile_page)
         self.stack.addWidget(self.settings_page)
 
-        # ✅ App açılışında Start ekranı
-        self.show_start_page()
+        # Modüllere global callback enjekte et (TopBar -> Profile/Settings)
+        for page in (self.medical_page, self.law_page, self.technical_page):
+            if hasattr(page, "open_settings_callback"):
+                page.open_settings_callback = self.open_settings
+            if hasattr(page, "open_profile_callback"):
+                page.open_profile_callback = self.open_profile
+            if hasattr(page, "get_avatar_path"):
+                page.get_avatar_path = self.get_current_avatar_path
+            if hasattr(page, "go_home_callback"):
+                page.go_home_callback = self.show_main_menu
 
-    # =========================
-    # ANA MENÜ SAYFASI
-    # =========================
-    def _build_main_menu(self):
-        central_widget = QWidget()
-        layout = QVBoxLayout()
-        central_widget.setLayout(layout)
+        # App açılışında splash
+        self.show_splash_page()
 
-        title_label = QLabel("Pratigo – Practical English for Real Situations")
-        title_font = title_label.font()
-        title_font.setPointSize(18)
-        title_font.setBold(True)
-        title_label.setFont(title_font)
-        title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    # -------------------------
+    # ✅ NEW: Avatar persistence
+    # -------------------------
+    def _load_saved_avatar_path(self) -> Optional[str]:
+        r"""
+        If user selected an avatar before, load it from:
+        ~\.pratigo\selected_avatar_path.txt
+        """
+        try:
+            user_state_dir().mkdir(parents=True, exist_ok=True)
+            f = user_avatar_path_file()
+            if f.exists():
+                p = f.read_text(encoding="utf-8").strip()
+                if p:
+                    pp = Path(p)
+                    if pp.exists():
+                        return str(pp)
+        except Exception:
+            pass
+        return None
 
-        layout.addWidget(title_label)
-        layout.addStretch()
+    def _save_avatar_path(self, path: str) -> None:
+        try:
+            user_state_dir().mkdir(parents=True, exist_ok=True)
+            user_avatar_path_file().write_text(str(path), encoding="utf-8")
+        except Exception:
+            pass
 
-        btn_medical = QPushButton("Medical")
-        btn_law = QPushButton("Law")
-        btn_technical = QPushButton("Technical Services")
+    def _refresh_all_topbars(self) -> None:
+        """
+        Tries to refresh avatar on any page that contains a TopBar instance.
+        We keep it defensive to not break existing logic.
+        """
+        pages = [
+            self.main_menu,
+            self.medical_page,
+            self.law_page,
+            self.technical_page,
+            self.profile_page,
+            self.settings_page,
+        ]
 
-        # ✅ Profile + Settings (app-like)
-        btn_profile = QPushButton("Profile")
-        btn_settings = QPushButton("Settings")
+        for page in pages:
+            if page is None:
+                continue
 
-        for btn in (btn_medical, btn_law, btn_technical, btn_profile, btn_settings):
-            btn.setMinimumHeight(40)
-            layout.addWidget(btn)
+            # Most of your pages store it as `self.topbar`
+            tb = getattr(page, "topbar", None)
+            if tb and hasattr(tb, "refresh_avatar"):
+                try:
+                    tb.refresh_avatar()
+                except Exception:
+                    pass
 
-        layout.addStretch()
+            # Some pages might use `top_bar`
+            tb2 = getattr(page, "top_bar", None)
+            if tb2 and hasattr(tb2, "refresh_avatar"):
+                try:
+                    tb2.refresh_avatar()
+                except Exception:
+                    pass
 
-        # Click sound + navigation
-        btn_medical.clicked.connect(self.show_medical_page)
-        btn_law.clicked.connect(self.show_law_page)
-        btn_technical.clicked.connect(self.show_technical_services_page)
-        btn_profile.clicked.connect(self.show_profile_page)
+            # Some might expose a method
+            if hasattr(page, "refresh_avatar"):
+                try:
+                    page.refresh_avatar()
+                except Exception:
+                    pass
 
-        # ✅ Settings artık global open_settings
-        btn_settings.clicked.connect(self.open_settings)
+    # -------------------------
+    # Avatar (TopBar için)
+    # -------------------------
+    def get_current_avatar_path(self) -> Optional[str]:
+        # 1) If selected/persisted, use it
+        if self._avatar_path:
+            p = Path(self._avatar_path)
+            if p.exists():
+                return str(p)
 
-        return central_widget
+        # 2) fallback default: avatar_1.jpeg
+        p = assets_dir() / "avatars" / "avatar_1.jpeg"
+        return str(p) if p.exists() else None
 
-    # =========================
-    # SAYFA GEÇİŞLERİ
-    # =========================
-    def show_start_page(self):
-        self.stack.setCurrentWidget(self.start_page)
+    def set_current_avatar_path(self, path: str) -> None:
+        """
+        Called by ProfilePage when user selects a new avatar.
+        This updates TopBar avatar everywhere.
+        """
+        if not path:
+            return
+
+        p = Path(path)
+        if not p.exists():
+            return
+
+        self._avatar_path = str(p)
+        self._save_avatar_path(self._avatar_path)
+        self._refresh_all_topbars()
+
+    # -------------------------
+    # Navigation
+    # -------------------------
+    def show_splash_page(self):
+        self.stack.setCurrentWidget(self.splash_page)
 
     def show_main_menu(self):
         self.stack.setCurrentWidget(self.main_menu)
 
     def show_medical_page(self):
-        self.audio.play_click()
+        if self.audio:
+            self.audio.play_click()
         self.stack.setCurrentWidget(self.medical_page)
 
     def show_law_page(self):
-        self.audio.play_click()
+        if self.audio:
+            self.audio.play_click()
         self.stack.setCurrentWidget(self.law_page)
 
     def show_technical_services_page(self):
-        self.audio.play_click()
-        self.stack.setCurrentWidget(self.technical_page)
-
-    def show_profile_page(self):
-        self.audio.play_click()
-        self.stack.setCurrentWidget(self.profile_page)
-
-    # =========================
-    # SETTINGS (GLOBAL)
-    # =========================
-    def open_settings(self):
-        # click
         if self.audio:
             self.audio.play_click()
+        self.stack.setCurrentWidget(self.technical_page)
 
-        # mevcut sayfayı hatırla
+    # -------------------------
+    # Settings (return to last page)
+    # -------------------------
+    def open_settings(self):
+        if self.audio:
+            self.audio.play_click()
         self._return_widget = self.stack.currentWidget()
         self.stack.setCurrentWidget(self.settings_page)
 
     def close_settings(self):
-        # click
         if self.audio:
             self.audio.play_click()
-
-        # geldiğin yere dön
         if self._return_widget is not None:
             self.stack.setCurrentWidget(self._return_widget)
             self._return_widget = None
         else:
-            self.stack.setCurrentWidget(self.main_menu)
+            self.show_main_menu()
 
-    # ✅ App kapanınca DB kapansın + müzik dursun
+    # -------------------------
+    # Profile (return to last page)
+    # -------------------------
+    def open_profile(self):
+        if self.audio:
+            self.audio.play_click()
+        self._return_widget = self.stack.currentWidget()
+        self.stack.setCurrentWidget(self.profile_page)
+
+        # ensure topbar shows latest avatar when opened
+        self._refresh_all_topbars()
+
+    def close_profile(self):
+        if self.audio:
+            self.audio.play_click()
+        if self._return_widget is not None:
+            self.stack.setCurrentWidget(self._return_widget)
+            self._return_widget = None
+        else:
+            self.show_main_menu()
+
     def closeEvent(self, event):
         try:
             if hasattr(self, "audio") and self.audio:
@@ -215,10 +388,24 @@ class MainWindow(QMainWindow):
 
 
 def run_app():
-    db = bootstrap_database()
+    try:
+        db = bootstrap_database_safe()
+    except Exception as e:
+        # Gerçek hatayı gösterelim (DB neden açılmadı?)
+        detail = traceback.format_exc()
+        app = QApplication(sys.argv)
+        QMessageBox.critical(
+            None,
+            "Database Init Failed",
+            f"Database could not be initialized.\n\n{e}\n\nDETAILS:\n{detail}",
+        )
+        sys.exit(1)
+
     app = QApplication(sys.argv)
-    window = MainWindow(db=db)
-    window.show()
+    app.setStyleSheet(get_app_stylesheet())
+
+    w = MainWindow(db=db)
+    w.show()
     sys.exit(app.exec())
 
 

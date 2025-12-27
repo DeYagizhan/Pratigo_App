@@ -1,4 +1,6 @@
 from pratigo.modules.module_page_base import BaseModulePage
+from pathlib import Path
+
 
 
 class TechnicalServicesPage(BaseModulePage):
@@ -21,3 +23,8 @@ class TechnicalServicesPage(BaseModulePage):
             audio=audio,   # ✅ NEW
             parent=parent,
         )
+        
+        
+        # ✅ Background wallpaper (Technical Services)
+        base = Path(__file__).resolve().parents[1]  # .../src/pratigo
+        bg_path = base / "assets" / "backgrounds" / "technical_bg.png"

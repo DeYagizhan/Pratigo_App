@@ -1,394 +1,561 @@
 from __future__ import annotations
 
+from pathlib import Path
+
+from PyQt6.QtCore import Qt, QSize
+from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
     QWidget,
+    QLabel,
     QVBoxLayout,
     QHBoxLayout,
-    QLabel,
-    QPushButton,
+    QGridLayout,
     QProgressBar,
-    QFrame,
+    QSizePolicy,
 )
-from PyQt6.QtCore import Qt
+
+from pratigo.ui.image_button import ImageButton
 
 
 class ProfilePage(QWidget):
-    """
-    Profile Dashboard (enhanced)
-    - Overall + per-module progress
-    - Best Performance shown as:
-        1) Weighted (sum best_score / sum total_questions)
-        2) Peak (max single-level best_score/total_questions)
-    - Terms stats using words table:
-        total terms, unlocked terms, completed terms
-    """
-
     MODULES = [
         ("medical", "Medical"),
         ("law", "Law"),
         ("technical_services", "Technical Services"),
     ]
 
-    def __init__(self, db, on_back, audio=None, open_settings_callback=None, parent=None):
+    def __init__(
+        self,
+        db,
+        on_back,
+        audio=None,
+        open_settings_callback=None,
+        get_avatar_path=None,
+        set_avatar_path=None,
+        set_avatar_id=None,
+        go_home_callback=None,
+        parent=None,
+    ):
         super().__init__(parent)
+
         self.db = db
         self.on_back = on_back
         self.audio = audio
+
         self.open_settings_callback = open_settings_callback
+        self.get_avatar_path = get_avatar_path
+        self.set_avatar_path = set_avatar_path
+        self.set_avatar_id = set_avatar_id
+        self.go_home_callback = go_home_callback
 
         self.max_level = 10
 
-        root = QVBoxLayout(self)
-        root.setContentsMargins(18, 18, 18, 18)
-        root.setSpacing(12)
+        self._assets_root = Path(__file__).resolve().parents[1] / "assets"
+        self._profile_assets = self._assets_root / "profile_page"
+        self._avatars_dir = self._assets_root / "avatars"
 
-        # -----------------------------
-        # Header (Back | Title | Settings)
-        # -----------------------------
-        header = QHBoxLayout()
-        header.setSpacing(10)
+        # chooser state
+        self._chooser_visible = False
+        self._selected_avatar_index = None
 
-        self.btn_back = QPushButton("Back")
-        self.btn_back.setMinimumHeight(36)
-        self.btn_back.clicked.connect(self._back)
-        header.addWidget(self.btn_back, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.setObjectName("ProfilePage")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
-        self.lbl_title = QLabel("Profile")
-        f = self.lbl_title.font()
-        f.setPointSize(18)
-        f.setBold(True)
-        self.lbl_title.setFont(f)
-        self.lbl_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        header.addWidget(self.lbl_title, stretch=1)
+        self.setStyleSheet("""
+            QWidget#ProfilePage { background: #F7E8AA; }
 
-        self.btn_settings = QPushButton("⚙ Settings")
-        self.btn_settings.setMinimumHeight(36)
-        self.btn_settings.clicked.connect(self._open_settings)
-        header.addWidget(self.btn_settings, alignment=Qt.AlignmentFlag.AlignRight)
+            QWidget#ProfileCard {
+                background: rgba(255,255,255,180);
+                border-radius: 26px;
+            }
 
-        root.addLayout(header)
-
-        # Divider
-        root.addWidget(self._divider())
-
-        # -----------------------------
-        # Overall Summary
-        # -----------------------------
-        self.lbl_overall = QLabel("")
-        self.lbl_overall.setWordWrap(True)
-        self.lbl_overall.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        root.addWidget(self.lbl_overall)
-
-        self.overall_bar = QProgressBar()
-        self.overall_bar.setMinimumHeight(18)
-        self.overall_bar.setRange(0, 100)
-        self._style_progressbar(self.overall_bar)
-        root.addWidget(self.overall_bar)
-
-        root.addWidget(self._divider())
-
-        # -----------------------------
-        # Module Blocks
-        # -----------------------------
-        self.module_blocks = {}
-        for key, display in self.MODULES:
-            block = self._create_module_block(module_key=key, display_name=display)
-            self.module_blocks[key] = block
-            root.addWidget(block["container"])
-
-        root.addStretch()
-
-        self.refresh_stats()
-
-    # -----------------------------
-    # UI helpers
-    # -----------------------------
-    def _divider(self):
-        line = QFrame()
-        line.setFrameShape(QFrame.Shape.HLine)
-        line.setFrameShadow(QFrame.Shadow.Sunken)
-        return line
-
-    def _style_progressbar(self, bar: QProgressBar):
-        bar.setTextVisible(False)
-        bar.setStyleSheet(
-            """
             QProgressBar {
-                border: 1px solid rgba(255,255,255,40);
+                border: none;
+                background: rgba(0,0,0,18);
                 border-radius: 8px;
-                background: rgba(255,255,255,12);
+                height: 16px;
             }
             QProgressBar::chunk {
                 border-radius: 8px;
+                background: rgba(0,0,0,160);
             }
-            """
+        """)
+
+        self._build_ui()
+        self.refresh_stats()
+        self.refresh_avatar()
+
+    # -------------------------
+    # UI
+    # -------------------------
+    def _build_ui(self):
+        root = QVBoxLayout(self)
+        root.setContentsMargins(28, 20, 28, 24)
+        root.setSpacing(14)
+
+        # Top row
+        top_row = QHBoxLayout()
+        top_row.setSpacing(10)
+        root.addLayout(top_row)
+
+        back_path = self._profile_assets / "back_button.png"
+        self.btn_back = ImageButton(back_path)
+        self.btn_back.clicked.connect(self._back)
+        top_row.addWidget(self.btn_back, 0, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+
+        top_row.addStretch(1)
+
+        title_path = self._profile_assets / "profile_text.png"
+        self.lbl_title = QLabel()
+        self.lbl_title.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        self.lbl_title.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self._pm_title = self._pix(title_path)
+        self.lbl_title.setPixmap(self._pm_title)
+        top_row.addWidget(self.lbl_title, 1, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+
+        top_row.addStretch(1)
+
+        # Body row
+        body_row = QHBoxLayout()
+        body_row.setSpacing(22)
+        root.addLayout(body_row, 1)
+
+        # LEFT CARD
+        self.left_panel = QWidget()
+        self.left_panel.setObjectName("ProfileCard")
+        left_layout = QVBoxLayout(self.left_panel)
+        left_layout.setContentsMargins(26, 18, 26, 18)
+        left_layout.setSpacing(14)
+
+        change_avatar_img = self._profile_assets / "change_avatar_image.png"
+        self.lbl_change_avatar = QLabel()
+        self.lbl_change_avatar.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        self._pm_change_avatar = self._pix(change_avatar_img)
+        self.lbl_change_avatar.setPixmap(self._pm_change_avatar)
+        left_layout.addWidget(self.lbl_change_avatar, 0, Qt.AlignmentFlag.AlignHCenter)
+
+        # Container: either avatar_preview OR chooser_grid (never both)
+        self.avatar_switch_container = QWidget()
+        switch_v = QVBoxLayout(self.avatar_switch_container)
+        switch_v.setContentsMargins(0, 0, 0, 0)
+        switch_v.setSpacing(0)
+        switch_v.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        left_layout.addWidget(self.avatar_switch_container, 0, Qt.AlignmentFlag.AlignHCenter)
+
+        # Big avatar preview (click -> show chooser, but chooser will replace it)
+        self.avatar_preview = QLabel()
+        self.avatar_preview.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        self.avatar_preview.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.avatar_preview.mousePressEvent = self._on_avatar_preview_clicked  # type: ignore
+        switch_v.addWidget(self.avatar_preview, 0, Qt.AlignmentFlag.AlignHCenter)
+
+        # Chooser (2x3)
+        self.chooser_container = QWidget()
+        chooser_layout = QGridLayout(self.chooser_container)
+        chooser_layout.setContentsMargins(0, 0, 0, 0)
+        chooser_layout.setHorizontalSpacing(12)
+        chooser_layout.setVerticalSpacing(12)
+        chooser_layout.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+
+        self.avatar_choice_buttons = []
+        idx = 1
+        for r in range(2):
+            for c in range(3):
+                btn = ImageButton(self._find_avatar_file(idx) or "")
+                btn.clicked.connect(lambda _, x=idx: self._select_avatar_index(x))
+                self.avatar_choice_buttons.append(btn)
+                chooser_layout.addWidget(btn, r, c, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+                idx += 1
+
+        # start hidden
+        self.chooser_container.setVisible(False)
+        switch_v.addWidget(self.chooser_container, 0, Qt.AlignmentFlag.AlignHCenter)
+
+        left_layout.addStretch(1)
+        body_row.addWidget(self.left_panel, 1)
+
+        # STICK
+        stick_path = self._profile_assets / "long_stick.png"
+        self.lbl_long_stick = QLabel()
+        self.lbl_long_stick.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignHCenter)
+        self._pm_long_stick = self._pix(stick_path)
+        self.lbl_long_stick.setPixmap(self._pm_long_stick)
+        body_row.addWidget(self.lbl_long_stick, 0)
+
+        # RIGHT CARD
+        self.right_panel = QWidget()
+        self.right_panel.setObjectName("ProfileCard")
+        right_layout = QVBoxLayout(self.right_panel)
+        right_layout.setContentsMargins(26, 18, 26, 18)
+        right_layout.setSpacing(14)
+
+        stats_img = self._profile_assets / "stats_image.png"
+        self.lbl_stats = QLabel()
+        self.lbl_stats.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        self._pm_stats = self._pix(stats_img)
+        self.lbl_stats.setPixmap(self._pm_stats)
+        right_layout.addWidget(self.lbl_stats, 0, Qt.AlignmentFlag.AlignHCenter)
+
+        overall_img = self._profile_assets / "overal_progress_text.png"
+        self.lbl_overall_text = QLabel()
+        self.lbl_overall_text.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        self._pm_overall_text = self._pix(overall_img)
+        self.lbl_overall_text.setPixmap(self._pm_overall_text)
+        right_layout.addWidget(self.lbl_overall_text, 0, Qt.AlignmentFlag.AlignHCenter)
+
+        prog_row = QHBoxLayout()
+        prog_row.setSpacing(10)
+
+        self.overall_bar = QProgressBar()
+        self.overall_bar.setRange(0, 100)
+        self.overall_bar.setTextVisible(False)
+        self.overall_bar.setFixedHeight(18)
+
+        self.lbl_overall_pct = QLabel("0%")
+        self.lbl_overall_pct.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.lbl_overall_pct.setStyleSheet("font-size: 18px; font-weight: 900; color: rgba(0,0,0,200);")
+
+        prog_row.addWidget(self.overall_bar, 1)
+        prog_row.addWidget(self.lbl_overall_pct, 0)
+        right_layout.addLayout(prog_row)
+
+        right_layout.addStretch(1)
+        body_row.addWidget(self.right_panel, 2)
+
+        # Bottom cards
+        bottom_row = QHBoxLayout()
+        bottom_row.setSpacing(18)
+        root.addLayout(bottom_row)
+
+        self.module_widgets = {}
+
+        def make_module_block(header_img_name: str):
+            w = QWidget()
+            w.setObjectName("ProfileCard")
+            l = QVBoxLayout(w)
+            l.setContentsMargins(22, 18, 22, 18)
+            l.setSpacing(10)
+
+            header_img = self._profile_assets / header_img_name
+            lbl_header = QLabel()
+            lbl_header.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+            pm_header = self._pix(header_img)
+            lbl_header.setPixmap(pm_header)
+
+            comp_img = self._profile_assets / "complated_level_text.png"
+            lbl_comp = QLabel()
+            lbl_comp.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+            pm_comp = self._pix(comp_img)
+            lbl_comp.setPixmap(pm_comp)
+
+            lbl_value = QLabel("0 / 10")
+            lbl_value.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+            lbl_value.setStyleSheet("font-size: 22px; font-weight: 900; color: rgba(0,0,0,200);")
+
+            l.addWidget(lbl_header, 0, Qt.AlignmentFlag.AlignHCenter)
+            l.addWidget(lbl_comp, 0, Qt.AlignmentFlag.AlignHCenter)
+            l.addWidget(lbl_value, 0, Qt.AlignmentFlag.AlignHCenter)
+
+            return w, lbl_header, lbl_value, pm_header
+
+        w_med, lbl_med_header, lbl_med_value, pm_med_header = make_module_block("medical_image.png")
+        w_law, lbl_law_header, lbl_law_value, pm_law_header = make_module_block("law_image.png")
+        w_tech, lbl_tech_header, lbl_tech_value, pm_tech_header = make_module_block("technical_services_image.png")
+
+        self.module_widgets["medical"] = {"widget": w_med, "header": lbl_med_header, "value": lbl_med_value, "pm_header": pm_med_header}
+        self.module_widgets["law"] = {"widget": w_law, "header": lbl_law_header, "value": lbl_law_value, "pm_header": pm_law_header}
+        self.module_widgets["technical_services"] = {"widget": w_tech, "header": lbl_tech_header, "value": lbl_tech_value, "pm_header": pm_tech_header}
+
+        short_stick_path = self._profile_assets / "short_stick.png"
+        self._pm_short_stick = self._pix(short_stick_path)
+
+        def short_stick_label():
+            lbl = QLabel()
+            lbl.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignHCenter)
+            lbl.setPixmap(self._pm_short_stick)
+            return lbl
+
+        bottom_row.addWidget(w_med, 1)
+        self.lbl_short_1 = short_stick_label()
+        bottom_row.addWidget(self.lbl_short_1, 0)
+        bottom_row.addWidget(w_law, 1)
+        self.lbl_short_2 = short_stick_label()
+        bottom_row.addWidget(self.lbl_short_2, 0)
+        bottom_row.addWidget(w_tech, 2)
+
+        # cache
+        self._pm_back = self._pix(self._profile_assets / "back_button.png")
+
+        self._apply_scaling()
+
+    def _pix(self, path: Path) -> QPixmap:
+        return QPixmap(str(path)) if path.exists() else QPixmap()
+
+    # -------------------------
+    # Scaling
+    # -------------------------
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._apply_scaling()
+
+    def _apply_scaling(self):
+        w = max(1, self.width())
+        h = max(1, self.height())
+
+        # Back button
+        if not self._pm_back.isNull():
+            bw = max(110, min(210, int(w * 0.16)))
+            bh = max(50, min(95, int(h * 0.10)))
+            self.btn_back.set_scale(bw, bh)
+
+        # Title
+        if not self._pm_title.isNull():
+            tw = max(260, min(600, int(w * 0.45)))
+            th = max(70, min(150, int(h * 0.18)))
+            self.lbl_title.setPixmap(self._pm_title.scaled(
+                QSize(tw, th),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            ))
+
+        # Top card headers
+        if not self._pm_change_avatar.isNull():
+            cw = max(250, min(520, int(w * 0.35)))
+            self.lbl_change_avatar.setPixmap(self._pm_change_avatar.scaled(
+                QSize(cw, 120),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            ))
+
+        if not self._pm_stats.isNull():
+            sw = max(220, min(480, int(w * 0.33)))
+            self.lbl_stats.setPixmap(self._pm_stats.scaled(
+                QSize(sw, 120),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            ))
+
+        if not self._pm_overall_text.isNull():
+            ow = max(260, min(520, int(w * 0.36)))
+            self.lbl_overall_text.setPixmap(self._pm_overall_text.scaled(
+                QSize(ow, 120),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            ))
+
+        # Long stick
+        if not self._pm_long_stick.isNull():
+            stick_h = max(280, min(520, int(h * 0.52)))
+            stick_w = max(12, min(28, int(w * 0.02)))
+            self.lbl_long_stick.setPixmap(self._pm_long_stick.scaled(
+                QSize(stick_w, stick_h),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            ))
+
+        # Avatar preview size (only matters when visible)
+        base_av = int(min(w, h) * 0.28)
+        base_av = max(190, min(340, base_av))
+        if not self._chooser_visible:
+            self._set_avatar_preview_pixmap(base_av)
+
+        # Chooser button size + container exact fit (2x3)
+        chooser_btn = int(min(w, h) * 0.10)
+        chooser_btn = max(78, min(118, chooser_btn))
+        for b in self.avatar_choice_buttons:
+            b.set_scale(chooser_btn, chooser_btn)
+
+        chooser_h = (chooser_btn * 2) + 12  # verticalSpacing approx
+        chooser_w = (chooser_btn * 3) + (12 * 2)  # horizontalSpacing approx
+        self.chooser_container.setFixedSize(max(chooser_w, 1), max(chooser_h, 1))
+
+        # Bottom headers: scale to fit card width (prevents TECHNICAL SERVICES cutting)
+        header_h = max(58, min(86, int(h * 0.095)))
+        for _key, d in self.module_widgets.items():
+            pmh = d.get("pm_header")
+            mw = d["widget"].width()
+            avail_w = max(140, mw - 44)  # account for margins
+            if isinstance(pmh, QPixmap) and not pmh.isNull():
+                d["header"].setPixmap(pmh.scaled(
+                    QSize(avail_w, header_h),
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation
+                ))
+
+        # Short sticks
+        if not self._pm_short_stick.isNull():
+            sh = max(90, min(170, int(h * 0.16)))
+            sw = max(10, min(26, int(w * 0.02)))
+            self.lbl_short_1.setPixmap(self._pm_short_stick.scaled(
+                QSize(sw, sh),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            ))
+            self.lbl_short_2.setPixmap(self._pm_short_stick.scaled(
+                QSize(sw, sh),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            ))
+
+    # -------------------------
+    # Avatar logic
+    # -------------------------
+    def _find_avatar_file(self, idx: int) -> str | None:
+        for ext in ("jpeg", "jpg", "png", "webp"):
+            p = self._avatars_dir / f"avatar_{idx}.{ext}"
+            if p.exists():
+                return str(p)
+        return None
+
+    def _current_avatar_path(self) -> str | None:
+        if callable(self.get_avatar_path):
+            try:
+                p = self.get_avatar_path()
+                return str(p) if p else None
+            except Exception:
+                return None
+        return None
+
+    def _set_avatar_preview_pixmap(self, target_size: int):
+        path = self._current_avatar_path() or self._find_avatar_file(1)
+        if not path:
+            self.avatar_preview.setText("")
+            return
+
+        pm = QPixmap(str(path))
+        if pm.isNull():
+            self.avatar_preview.setText("")
+            return
+
+        scaled = pm.scaled(
+            QSize(target_size, target_size),
+            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+            Qt.TransformationMode.SmoothTransformation
         )
+        x = max(0, (scaled.width() - target_size) // 2)
+        y = max(0, (scaled.height() - target_size) // 2)
+        cropped = scaled.copy(x, y, target_size, target_size)
 
-    def _create_module_block(self, module_key: str, display_name: str):
-        container = QWidget()
-        layout = QVBoxLayout(container)
-        layout.setContentsMargins(10, 10, 10, 10)
-        layout.setSpacing(6)
+        self.avatar_preview.setPixmap(cropped)
+        self.avatar_preview.setFixedSize(target_size, target_size)
 
-        title = QLabel(display_name)
-        f = title.font()
-        f.setPointSize(13)
-        f.setBold(True)
-        title.setFont(f)
-
-        meta = QLabel("")
-        meta.setWordWrap(True)
-
-        bar = QProgressBar()
-        bar.setMinimumHeight(16)
-        bar.setRange(0, 100)
-        self._style_progressbar(bar)
-
-        layout.addWidget(title)
-        layout.addWidget(meta)
-        layout.addWidget(bar)
-
-        container.setStyleSheet(
-            """
-            QWidget {
-                border: 1px solid rgba(255,255,255,25);
-                border-radius: 12px;
-                background: rgba(255,255,255,6);
-            }
-            """
-        )
-
-        return {"container": container, "meta": meta, "bar": bar}
-
-    # -----------------------------
-    # Navigation
-    # -----------------------------
-    def _back(self):
+    def _on_avatar_preview_clicked(self, event):
         if self.audio:
-            self.audio.play_click()
-        self.on_back()
+            try:
+                self.audio.play_click()
+            except Exception:
+                pass
 
-    def _open_settings(self):
+        # SHOW ONLY 6 GRID: hide big preview completely
+        self._chooser_visible = True
+        self.avatar_preview.setVisible(False)
+        self.chooser_container.setVisible(True)
+        self._apply_scaling()
+
+    def _select_avatar_index(self, idx: int):
         if self.audio:
-            self.audio.play_click()
-        if callable(self.open_settings_callback):
-            self.open_settings_callback()
+            try:
+                self.audio.play_click()
+            except Exception:
+                pass
 
-    # -----------------------------
-    # Refresh on show
-    # -----------------------------
+        avatar_path = self._find_avatar_file(idx)
+
+        # prefer path-based callback
+        if avatar_path and callable(self.set_avatar_path):
+            try:
+                self.set_avatar_path(str(avatar_path))
+            except Exception:
+                pass
+        else:
+            # legacy id-based
+            if callable(self.set_avatar_id):
+                try:
+                    self.set_avatar_id(idx)
+                except Exception:
+                    pass
+
+        # close chooser and bring back big preview
+        self._chooser_visible = False
+        self.chooser_container.setVisible(False)
+        self.avatar_preview.setVisible(True)
+
+        self.refresh_avatar()
+
+    def refresh_avatar(self):
+        # ensure correct visibility state
+        self.avatar_preview.setVisible(not self._chooser_visible)
+        self.chooser_container.setVisible(self._chooser_visible)
+
+        # update preview only when preview is visible
+        if not self._chooser_visible:
+            # size will be handled in _apply_scaling; this sets pixmap
+            pass
+
+        self._apply_scaling()
+
+    # -------------------------
+    # Stats (DB)
+    # -------------------------
     def showEvent(self, event):
         super().showEvent(event)
         self.refresh_stats()
+        self.refresh_avatar()
 
-    # -----------------------------
-    # Data + render
-    # -----------------------------
     def refresh_stats(self):
         try:
             overall = self._get_overall_stats()
-            self._render_overall(overall)
+            total_possible = self.max_level * len(self.MODULES)
+            completion_pct = int(round((overall["completed"] / total_possible) * 100)) if total_possible > 0 else 0
+
+            self.overall_bar.setValue(completion_pct)
+            self.lbl_overall_pct.setText(f"{completion_pct}%")
 
             for module_key, _display in self.MODULES:
-                stats = self._get_module_stats(module_key)
-                self._render_module(module_key, stats)
+                s = self._get_module_stats(module_key)
+                lbl = self.module_widgets.get(module_key, {}).get("value")
+                if lbl:
+                    lbl.setText(f"{s['completed']} / {self.max_level}")
 
-        except Exception as e:
-            self.lbl_overall.setText(f"Profile stats could not be loaded.\nError: {e}")
-
-    def _get_terms_stats(self, module: str) -> dict:
-        """
-        words table columns:
-          module, level, term, definition, example, synonyms
-
-        Returns:
-          total_terms,
-          unlocked_terms,
-          completed_terms
-        """
-        conn = self.db.connect()
-        cur = conn.cursor()
-
-        # Total terms in module
-        total_terms = cur.execute(
-            "SELECT COUNT(*) FROM words WHERE module = ?;",
-            (module,),
-        ).fetchone()[0]
-
-        # Unlocked levels
-        unlocked_levels = cur.execute(
-            "SELECT level FROM user_progress WHERE module = ? AND is_unlocked = 1;",
-            (module,),
-        ).fetchall()
-        unlocked_levels = [r[0] for r in unlocked_levels]
-
-        # Completed levels
-        completed_levels = cur.execute(
-            "SELECT level FROM user_progress WHERE module = ? AND is_completed = 1;",
-            (module,),
-        ).fetchall()
-        completed_levels = [r[0] for r in completed_levels]
-
-        unlocked_terms = 0
-        completed_terms = 0
-
-        if unlocked_levels:
-            placeholders = ",".join(["?"] * len(unlocked_levels))
-            unlocked_terms = cur.execute(
-                f"SELECT COUNT(*) FROM words WHERE module = ? AND level IN ({placeholders});",
-                (module, *unlocked_levels),
-            ).fetchone()[0]
-
-        if completed_levels:
-            placeholders = ",".join(["?"] * len(completed_levels))
-            completed_terms = cur.execute(
-                f"SELECT COUNT(*) FROM words WHERE module = ? AND level IN ({placeholders});",
-                (module, *completed_levels),
-            ).fetchone()[0]
-
-        return {
-            "total_terms": int(total_terms),
-            "unlocked_terms": int(unlocked_terms),
-            "completed_terms": int(completed_terms),
-        }
-
-    def _get_performance_stats(self, module: str) -> dict:
-        """
-        Performance is based on user_progress:
-          best_score, total_questions
-
-        Returns:
-          weighted_pct = SUM(best_score)/SUM(total_questions)
-          peak_pct = MAX(best_score/total_questions) among attempted levels
-          attempted_levels = count where total_questions > 0
-        """
-        conn = self.db.connect()
-        cur = conn.cursor()
-
-        attempted_levels = cur.execute(
-            """
-            SELECT COUNT(*)
-            FROM user_progress
-            WHERE module = ? AND total_questions > 0;
-            """,
-            (module,),
-        ).fetchone()[0]
-
-        row = cur.execute(
-            """
-            SELECT
-                COALESCE(SUM(best_score), 0),
-                COALESCE(SUM(total_questions), 0)
-            FROM user_progress
-            WHERE module = ? AND total_questions > 0;
-            """,
-            (module,),
-        ).fetchone()
-        score_sum = int(row[0] or 0)
-        total_sum = int(row[1] or 0)
-
-        weighted_pct = int(round((score_sum / total_sum) * 100)) if total_sum > 0 else 0
-
-        # Peak single level
-        peak_row = cur.execute(
-            """
-            SELECT COALESCE(MAX(ROUND(best_score * 100.0 / total_questions)), 0)
-            FROM user_progress
-            WHERE module = ? AND total_questions > 0;
-            """,
-            (module,),
-        ).fetchone()
-        peak_pct = int(peak_row[0] or 0)
-
-        return {
-            "attempted_levels": int(attempted_levels),
-            "weighted_pct": int(weighted_pct),
-            "peak_pct": int(peak_pct),
-            "score_sum": int(score_sum),
-            "total_sum": int(total_sum),
-        }
+        except Exception:
+            self.overall_bar.setValue(0)
+            self.lbl_overall_pct.setText("0%")
+            for module_key, _display in self.MODULES:
+                lbl = self.module_widgets.get(module_key, {}).get("value")
+                if lbl:
+                    lbl.setText(f"0 / {self.max_level}")
 
     def _get_module_stats(self, module: str) -> dict:
         conn = self.db.connect()
         cur = conn.cursor()
-
-        unlocked_count = cur.execute(
-            "SELECT COUNT(*) FROM user_progress WHERE module = ? AND is_unlocked = 1;",
-            (module,),
-        ).fetchone()[0]
 
         completed_count = cur.execute(
             "SELECT COUNT(*) FROM user_progress WHERE module = ? AND is_completed = 1;",
             (module,),
         ).fetchone()[0]
 
-        perf = self._get_performance_stats(module)
-        terms = self._get_terms_stats(module)
+        unlocked_count = cur.execute(
+            "SELECT COUNT(*) FROM user_progress WHERE module = ? AND is_unlocked = 1;",
+            (module,),
+        ).fetchone()[0]
 
-        return {
-            "unlocked": int(unlocked_count),
-            "completed": int(completed_count),
-            **perf,
-            **terms,
-        }
+        return {"completed": int(completed_count), "unlocked": int(unlocked_count)}
 
     def _get_overall_stats(self) -> dict:
-        totals = {
-            "unlocked": 0,
-            "completed": 0,
-            "attempted_levels": 0,
-            "score_sum": 0,
-            "total_sum": 0,
-            "total_terms": 0,
-            "unlocked_terms": 0,
-            "completed_terms": 0,
-            "peak_pct": 0,  # peak across all modules (max)
-        }
-
+        totals = {"completed": 0, "unlocked": 0}
         for module_key, _ in self.MODULES:
             s = self._get_module_stats(module_key)
-            totals["unlocked"] += s["unlocked"]
             totals["completed"] += s["completed"]
-            totals["attempted_levels"] += s["attempted_levels"]
-            totals["score_sum"] += s["score_sum"]
-            totals["total_sum"] += s["total_sum"]
-            totals["total_terms"] += s["total_terms"]
-            totals["unlocked_terms"] += s["unlocked_terms"]
-            totals["completed_terms"] += s["completed_terms"]
-            totals["peak_pct"] = max(totals["peak_pct"], s["peak_pct"])
-
-        totals["weighted_pct"] = int(round((totals["score_sum"] / totals["total_sum"]) * 100)) if totals["total_sum"] > 0 else 0
+            totals["unlocked"] += s["unlocked"]
         return totals
 
-    def _render_overall(self, s: dict):
-        total_possible = self.max_level * len(self.MODULES)
-        completion_pct = int(round((s["completed"] / total_possible) * 100)) if total_possible > 0 else 0
-
-        self.lbl_overall.setText(
-            "Overall Progress\n"
-            f"• Completed Levels: {s['completed']} / {total_possible}\n"
-            f"• Unlocked Levels: {s['unlocked']} / {total_possible}\n"
-            f"• Attempted Levels: {s['attempted_levels']}\n"
-            f"• Best Performance (Weighted): {s['weighted_pct']}%\n"
-            f"• Best Performance (Peak): {s['peak_pct']}%\n"
-            f"• Terms: {s['completed_terms']} completed / {s['unlocked_terms']} unlocked / {s['total_terms']} total"
-        )
-
-        self.overall_bar.setValue(completion_pct)
-
-    def _render_module(self, module_key: str, s: dict):
-        block = self.module_blocks.get(module_key)
-        if not block:
-            return
-
-        pct = int(round((s["completed"] / self.max_level) * 100)) if self.max_level > 0 else 0
-        block["bar"].setValue(pct)
-
-        block["meta"].setText(
-            f"• Levels completed: {s['completed']} / {self.max_level}\n"
-            f"• Levels unlocked: {s['unlocked']} / {self.max_level}\n"
-            f"• Attempted Levels: {s['attempted_levels']}\n"
-            f"• Best Performance (Weighted): {s['weighted_pct']}%\n"
-            f"• Best Performance (Peak): {s['peak_pct']}%\n"
-            f"• Terms: {s['completed_terms']} completed / {s['unlocked_terms']} unlocked / {s['total_terms']} total"
-        )
+    # -------------------------
+    # Navigation
+    # -------------------------
+    def _back(self):
+        if self.audio:
+            try:
+                self.audio.play_click()
+            except Exception:
+                pass
+        self.on_back()

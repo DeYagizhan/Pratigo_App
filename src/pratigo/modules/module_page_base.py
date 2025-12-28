@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import inspect
-import os
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, QRect, QSize
@@ -385,21 +384,36 @@ class BaseModulePage(QWidget):
     def _learn_cards_next_path(self) -> Path:
         return self._learn_cards_dir() / "next_button.png"
 
+    def _resolve_level_image_path(self, lvl: int, is_unlocked: bool) -> Path | None:
+        """
+        OS independent + case-insensitive resolve for level tiles.
+        Prevents 'works on my machine' issue across Windows vs macOS/Linux.
+        """
+        base = self._levels_assets_dir()
+        folder = "available" if is_unlocked else "locked"
+        suffix = "available" if is_unlocked else "locked"
+        expected = f"level_{lvl}_{suffix}.png"
+
+        direct = base / folder / expected
+        if direct.exists():
+            return direct
+
+        # Case-insensitive fallback (macOS/Linux safety)
+        target_dir = base / folder
+        if target_dir.exists():
+            wanted = expected.lower()
+            for p in target_dir.iterdir():
+                if p.is_file() and p.name.lower() == wanted:
+                    return p
+
+        return None
+
     # -----------------------
     # transparency helpers
     # -----------------------
     def _make_transparent_widget(self, w: QWidget):
         w.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         w.setStyleSheet((w.styleSheet() or "") + "\nbackground: transparent;\n")
-
-    def _clear_layout(self, lay):
-        if lay is None:
-            return
-        while lay.count():
-            item = lay.takeAt(0)
-            w = item.widget()
-            if w:
-                w.setParent(None)
 
     # =========================================================
     # PAGE 0: MAIN MENU
@@ -559,9 +573,6 @@ class BaseModulePage(QWidget):
     # PAGE 1: LEARN LEVEL SELECT
     # =========================================================
     def _build_learn_levels_page(self) -> QWidget:
-        from PyQt6.QtGui import QIcon, QPixmap
-        from PyQt6.QtCore import QSize
-
         page = QWidget()
         outer = QVBoxLayout(page)
         outer.setContentsMargins(18, 14, 18, 18)
@@ -583,6 +594,7 @@ class BaseModulePage(QWidget):
         if lt:
             pm = QPixmap(str(lt))
             if not pm.isNull():
+                self._lvl_learn_text_pm = pm  # FIX: keep reference for scaling
                 self._lvl_learn_text_label.setPixmap(pm)
         outer.addWidget(self._lvl_learn_text_label)
 
@@ -613,8 +625,6 @@ class BaseModulePage(QWidget):
         grid.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self._lvl_available_grid = grid
 
-        base_path = r"C:\Users\yigit\OneDrive\Desktop\proje\Pratigo_App\src\pratigo\assets\levels_screen"
-
         positions = {
             1: (0, 0), 2: (0, 1), 3: (0, 2),
             4: (1, 0), 5: (1, 1), 6: (1, 2),
@@ -629,10 +639,7 @@ class BaseModulePage(QWidget):
             except Exception:
                 is_unlocked = (lvl == 1)
 
-            folder = "available" if is_unlocked else "locked"
-            suffix = "available" if is_unlocked else "locked"
-            filename = f"level_{lvl}_{suffix}.png"
-            full_path = os.path.join(base_path, folder, filename)
+            img_path = self._resolve_level_image_path(lvl, is_unlocked)
 
             btn = QPushButton()
             btn.setFixedSize(140, 95)
@@ -645,8 +652,8 @@ class BaseModulePage(QWidget):
                 btn.setCursor(Qt.CursorShape.ForbiddenCursor)
                 btn.clicked.connect(lambda: self._click())
 
-            if os.path.exists(full_path):
-                pix = QPixmap(full_path)
+            if img_path and img_path.exists():
+                pix = QPixmap(str(img_path))
                 if not pix.isNull():
                     btn.setIcon(QIcon(pix))
                     btn.setIconSize(QSize(140, 95))
@@ -654,6 +661,7 @@ class BaseModulePage(QWidget):
                     btn.setText(f"ERR {lvl}")
                     btn.setStyleSheet("background: orange; color: black; border-radius: 10px;")
             else:
+                # Debug fallback: indicates missing assets on that machine
                 btn.setText(f"L-{lvl}")
                 btn.setStyleSheet("background: red; color: white; font-weight: bold; border-radius: 10px;")
 
@@ -688,7 +696,30 @@ class BaseModulePage(QWidget):
         return page
 
     def refresh_learn_level_buttons(self):
-        pass
+        """
+        Re-apply lock/unlock icons based on current DB progress.
+        """
+        for lvl, btn in self.learn_level_tiles.items():
+            if not isinstance(btn, QPushButton):
+                continue
+            is_unlocked = self._is_level_unlocked(lvl)
+            img_path = self._resolve_level_image_path(lvl, is_unlocked)
+
+            # reconnect behaviour is heavy; we keep existing connections
+            btn.setCursor(Qt.CursorShape.PointingHandCursor if is_unlocked else Qt.CursorShape.ForbiddenCursor)
+
+            if img_path and img_path.exists():
+                pix = QPixmap(str(img_path))
+                if not pix.isNull():
+                    btn.setText("")
+                    btn.setStyleSheet("background: transparent; border: none;")
+                    btn.setIcon(QIcon(pix))
+                else:
+                    btn.setText(f"ERR {lvl}")
+                    btn.setStyleSheet("background: orange; color: black; border-radius: 10px;")
+            else:
+                btn.setText(f"L-{lvl}")
+                btn.setStyleSheet("background: red; color: white; font-weight: bold; border-radius: 10px;")
 
     def _apply_learn_levels_scaling(self):
         w = max(1, self.width())
@@ -726,6 +757,7 @@ class BaseModulePage(QWidget):
             self._lvl_right_mascot_label.setPixmap(pm)
 
     def open_learn_levels(self):
+        self.refresh_learn_level_buttons()
         self._apply_learn_levels_scaling()
         self.stack.setCurrentWidget(self.learn_levels_page)
 

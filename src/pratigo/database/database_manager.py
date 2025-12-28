@@ -101,23 +101,16 @@ class DatabaseManager:
         Eski DB’lerde eksik kolonlar yüzünden crash olmasın.
         Şu an için migration hedefi: user_progress kolonları.
         """
-        # tablolardan emin ol
         self.create_tables()
-        # create_tables zaten bunu çağırıyor ama dışarıdan da çağrıldığı için idempotent kalsın
         self._ensure_user_progress_columns()
 
     def _ensure_user_progress_columns(self):
-        """
-        Eski DB şemasında user_progress tablosunda kolonlar eksik olabiliyor.
-        SQLite ALTER TABLE ADD COLUMN ile tamamlar.
-        """
         conn = self.connect()
         cur = conn.cursor()
 
         cur.execute("PRAGMA table_info(user_progress);")
-        cols = {row[1] for row in cur.fetchall()}  # row[1] = column name
+        cols = {row[1] for row in cur.fetchall()}
 
-        # Bu kolonlar yoksa ekle
         if "best_score" not in cols:
             cur.execute("ALTER TABLE user_progress ADD COLUMN best_score INTEGER NOT NULL DEFAULT 0;")
         if "total_questions" not in cols:
@@ -147,7 +140,26 @@ class DatabaseManager:
         return int(cur.fetchone()[0])
 
     # ------------------------
-    # INSERT HELPERS (IMPORT SCRIPTS NEED THESE)
+    # DELETE HELPERS (NEW)
+    # ------------------------
+    def delete_words(self, module: str):
+        """Deletes all words for a module (keeps progress untouched)."""
+        self.create_tables()
+        conn = self.connect()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM words WHERE module = ?;", (module,))
+        conn.commit()
+
+    def delete_questions(self, module: str):
+        """(Optional) Deletes all questions for a module."""
+        self.create_tables()
+        conn = self.connect()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM questions WHERE module = ?;", (module,))
+        conn.commit()
+
+    # ------------------------
+    # INSERT HELPERS
     # ------------------------
     def insert_word(
         self,
@@ -158,9 +170,6 @@ class DatabaseManager:
         example: str = "",
         synonyms: str = "",
     ):
-        """
-        import_medical_from_csv.py bunu çağırıyor.
-        """
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -192,9 +201,6 @@ class DatabaseManager:
         statement: str | None = None,
         explanation: str | None = None,
     ):
-        """
-        Genel insert.
-        """
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -228,10 +234,6 @@ class DatabaseManager:
     # PROGRESS HELPERS
     # ------------------------
     def init_progress_for_module(self, module: str, max_level: int = 10):
-        """
-        İlk kurulum: module için 1..max_level kayıtlarını oluşturur.
-        Varsayılan: sadece Level 1 unlocked.
-        """
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -247,7 +249,6 @@ class DatabaseManager:
 
         conn.commit()
 
-    # Backward compatible wrappers
     def init_medical_progress(self):
         self.init_progress_for_module("medical", max_level=10)
 
@@ -283,17 +284,10 @@ class DatabaseManager:
         passed: bool,
         max_level: int = 10
     ):
-        """
-        Level sonucu kaydet.
-        - best_score günceller
-        - total_questions kaydeder
-        - passed ise: level completed + next level unlock (eğer max_level içinde)
-        """
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
 
-        # satır yoksa oluştur
         cur.execute(
             """
             INSERT OR IGNORE INTO user_progress (module, level, is_unlocked)
@@ -302,7 +296,6 @@ class DatabaseManager:
             (module, level),
         )
 
-        # best_score + total_questions
         cur.execute(
             """
             UPDATE user_progress
@@ -371,7 +364,7 @@ class DatabaseManager:
         for r in rows:
             out.append(
                 {
-                    "id": r[0],                 # ✅ IMPORTANT
+                    "id": r[0],
                     "question_type": r[1],
                     "question": r[2],
                     "option_a": r[3],
@@ -388,7 +381,6 @@ class DatabaseManager:
                 }
             )
         return out
-
 
     # ------------------------
     # WORDS HELPERS
@@ -468,10 +460,6 @@ class DatabaseManager:
                 )
 
     def import_questions_from_folder(self, module: str, folder):
-        """
-        Klasördeki 5 CSV’yi import eder:
-        mcq.csv, tf.csv, fill_blank.csv, word_bank_gap.csv, dialogue_mcq.csv
-        """
         self.create_tables()
         folder = Path(folder)
 
@@ -507,7 +495,6 @@ class DatabaseManager:
 
                 question_type = (row.get("question_type") or default_qtype).strip()
 
-                # ortak alanlar
                 question = row.get("question")
                 option_a = row.get("option_a")
                 option_b = row.get("option_b")
@@ -516,7 +503,7 @@ class DatabaseManager:
                 correct_option = row.get("correct_option")
 
                 sentence_with_gap = row.get("sentence_with_gap")
-                option_1to6 = row.get("option_1to6") or row.get("option_1_2_3_4_5_6")  # uyumluluk
+                option_1to6 = row.get("option_1to6") or row.get("option_1_2_3_4_5_6")
                 correct_answer = row.get("correct_answer") or row.get("correct_option")
 
                 dialogue = row.get("dialogue")

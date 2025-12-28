@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import inspect
+import os
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QRect
-from PyQt6.QtGui import QPixmap, QPainter
+from PyQt6.QtCore import Qt, QRect, QSize
+from PyQt6.QtGui import QPixmap, QPainter, QIcon, QFont
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -13,6 +14,8 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QStackedLayout,
     QGraphicsDropShadowEffect,
+    QGridLayout,
+    QSizePolicy,
 )
 
 from pratigo.modules.questions_page import QuestionsPage
@@ -30,7 +33,6 @@ class BackgroundPage(QWidget):
         self._bg_path: Path | None = None
         self._bg_pixmap: QPixmap | None = None
         self._bg_enabled: bool = False
-
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
     def set_background_path(self, image_path: Path | None):
@@ -124,6 +126,34 @@ class BaseModulePage(QWidget):
         self.level_entries: list[dict] = []
         self.level_index = 0
 
+        # main menu scaling targets
+        self._mm_mascot_pm: QPixmap | None = None
+        self._mm_mascot_label: QLabel | None = None
+        self._mm_btn_learn: ImageButton | None = None
+        self._mm_btn_questions: ImageButton | None = None
+        self._mm_btn_back_main: ImageButton | None = None
+
+        # learn level screen UI refs
+        self.learn_level_tiles: dict[int, QWidget] = {}
+        self._lvl_available_grid: QGridLayout | None = None
+        self._lvl_right_mascot_label: QLabel | None = None
+        self._lvl_right_mascot_pm: QPixmap | None = None
+        self._lvl_learn_text_label: QLabel | None = None
+        self._lvl_learn_text_pm: QPixmap | None = None
+        self._lvl_grid_wrap: QWidget | None = None
+
+        # learn cards UI refs
+        self._cards_header_title: QLabel | None = None
+        self._cards_header_subtitle: QLabel | None = None
+        self._cards_card: QWidget | None = None
+        self._cards_term: QLabel | None = None
+        self._cards_def: QLabel | None = None
+        self._cards_ex: QLabel | None = None
+        self._cards_syn: QLabel | None = None
+        self._btn_prev_img: ImageButton | None = None
+        self._btn_next_img: ImageButton | None = None
+        self._learn_page_layout: QVBoxLayout | None = None
+
         main_layout = QVBoxLayout(self)
         self.stack = QStackedLayout()
         main_layout.addLayout(self.stack)
@@ -175,7 +205,7 @@ class BaseModulePage(QWidget):
     # -----------------------
     # Shadow helpers
     # -----------------------
-    def _apply_soft_shadow(self, widget: QWidget, blur: int = 22, y: int = 8, alpha: int = 70):
+    def _apply_soft_shadow(self, widget: QWidget, blur: int = 28, y: int = 10, alpha: int = 60):
         try:
             if widget is None:
                 return
@@ -192,7 +222,7 @@ class BaseModulePage(QWidget):
             pass
 
     # -----------------------
-    # module background color (ONLY for non-image pages)
+    # module background color
     # -----------------------
     def _module_bg_rgba(self) -> str:
         if self.module_key == "law":
@@ -239,6 +269,7 @@ class BaseModulePage(QWidget):
             self.open_profile_callback()
 
     def refresh_topbars(self):
+        """Force refresh all avatars in topbars."""
         for tb in self._topbars:
             try:
                 tb.refresh_avatar()
@@ -265,243 +296,576 @@ class BaseModulePage(QWidget):
                 self._topbars.append(tb)
 
     # -----------------------
-    # assets helpers (YOUR STRUCTURE)
+    # assets helpers
     # -----------------------
     def _assets_dir(self) -> Path:
         base = Path(__file__).resolve().parents[1]  # .../src/pratigo
         return base / "assets"
 
     def _get_logo_path(self):
-        # Your topbar logo is here:
-        p = self._assets_dir() / "topbar" / "topbar_app_logo.png"
-        return p if p.exists() else None
-
-    def _find_background_for_module(self) -> Path | None:
-        bg_dir = self._assets_dir() / "backgrounds"
-        if not bg_dir.exists():
-            return None
-
+        """
+        Try multiple possible logo names.
+        If none found -> return None (TopBar will fallback to its default logo).
+        """
+        topbar_dir = self._assets_dir() / "topbar"
         candidates = [
-            bg_dir / f"{self.module_key}.png",
-            bg_dir / f"{self.module_key}_bg.png",
-            bg_dir / f"{self.module_key}_background.png",
-            bg_dir / f"{self.module_key}-bg.png",
+            topbar_dir / "topbar_app_logo.png",
+            topbar_dir / "pratigo_logo.png",
+            topbar_dir / "topbar_logo.png",
+            topbar_dir / "logo.png",
         ]
         for p in candidates:
             if p.exists():
                 return p
         return None
 
+    def _find_background_for_module(self) -> Path | None:
+        bg_dir = self._assets_dir() / "backgrounds"
+        if not bg_dir.exists():
+            return None
+
+        if self.module_key == "law":
+            p = bg_dir / "law_bg.png"
+            return p if p.exists() else None
+        if self.module_key == "medical":
+            p = bg_dir / "medical_bg.png"
+            return p if p.exists() else None
+        if self.module_key == "technical_services":
+            p = bg_dir / "technical_bg.png"
+            return p if p.exists() else None
+
+        return None
+
     def _buttons_dir(self) -> Path:
-        return self._assets_dir() / "buttons"
+        return self._assets_dir() / "page_main_base_buttons"
+
+    def _mascot_skin_path(self) -> Path | None:
+        skins = self._assets_dir() / "mascot_skins"
+        if not skins.exists():
+            return None
+
+        if self.module_key == "law":
+            p = skins / "law_skin.png"
+            return p if p.exists() else None
+        if self.module_key == "medical":
+            p = skins / "medical_skin.png"
+            return p if p.exists() else None
+        if self.module_key == "technical_services":
+            p = skins / "technical_services_skin.png"
+            return p if p.exists() else None
+
+        return None
+
+    def _levels_assets_dir(self) -> Path:
+        return self._assets_dir() / "levels_screen"
+
+    def _levels_learn_text_path(self) -> Path | None:
+        base = self._levels_assets_dir()
+        if self.module_key == "law":
+            p = base / "law_learn_text.png"
+            return p if p.exists() else None
+        if self.module_key == "medical":
+            p = base / "medical_learn_text.png"
+            return p if p.exists() else None
+        if self.module_key == "technical_services":
+            p = base / "technical_services_learn_text.png"
+            return p if p.exists() else None
+        return None
+
+    def _levels_screen_mascot_path(self) -> Path | None:
+        p = self._assets_dir() / "mascot_skins" / "levels_screen_skin.png"
+        return p if p.exists() else None
+
+    def _learn_cards_dir(self) -> Path:
+        return self._assets_dir() / "learn_cards"
+
+    def _learn_cards_prev_path(self) -> Path:
+        return self._learn_cards_dir() / "previous_button.png"
+
+    def _learn_cards_next_path(self) -> Path:
+        return self._learn_cards_dir() / "next_button.png"
+
+    # -----------------------
+    # transparency helpers
+    # -----------------------
+    def _make_transparent_widget(self, w: QWidget):
+        w.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        w.setStyleSheet((w.styleSheet() or "") + "\nbackground: transparent;\n")
+
+    def _clear_layout(self, lay):
+        if lay is None:
+            return
+        while lay.count():
+            item = lay.takeAt(0)
+            w = item.widget()
+            if w:
+                w.setParent(None)
 
     # =========================================================
-    # PAGE 0: MAIN MENU (IMAGE BACKGROUND + IMAGE BUTTONS)
+    # PAGE 0: MAIN MENU
     # =========================================================
     def _build_main_menu_page(self) -> QWidget:
         page = BackgroundPage()
         page.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        page.setStyleSheet("background: transparent;")
 
         outer = QVBoxLayout(page)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(0)
+        outer.setContentsMargins(18, 14, 18, 18)
+        outer.setSpacing(14)
 
-        # TopBar (image-based)
-        tb = self._make_topbar("Pratigo")
+        tb = self._make_topbar(title="", on_back=None)
         tb.setObjectName("TopBarInstance")
-        tb.set_back_visible(True)  # in module pages you want BACK visible
+        try:
+            tb.set_back_visible(False)
+        except Exception:
+            pass
         outer.addWidget(tb)
 
-        # Stack: background + overlay buttons (so background stays as you designed)
-        stack_host = QWidget()
-        stack = QStackedLayout(stack_host)
-        stack.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(stack_host, 1)
+        body = QHBoxLayout()
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(28)
+        outer.addLayout(body, 1)
 
-        # Background layer (the BackgroundPage itself paints, so we just add a spacer widget)
-        bg_layer = QWidget()
-        bg_layer.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        stack.addWidget(bg_layer)
+        self._mm_mascot_label = QLabel()
+        self._mm_mascot_label.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
+        self._mm_mascot_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self._make_transparent_widget(self._mm_mascot_label)
+        body.addWidget(self._mm_mascot_label, 1)
 
-        # Overlay
-        overlay = QWidget()
-        overlay.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
-        stack.addWidget(overlay)
+        center_col = QVBoxLayout()
+        center_col.setContentsMargins(0, 0, 0, 0)
+        center_col.setSpacing(18)
+        body.addLayout(center_col, 0)
 
-        ov = QVBoxLayout(overlay)
-        ov.setContentsMargins(0, 0, 0, 0)
-        ov.setSpacing(0)
-
-        ov.addStretch()
-
-        center_row = QHBoxLayout()
-        center_row.setContentsMargins(0, 0, 0, 0)
-        center_row.addStretch()
-
-        col = QVBoxLayout()
-        col.setSpacing(26)
+        center_col.addStretch(1)
 
         btn_dir = self._buttons_dir()
         learn_png = btn_dir / "learn.png"
         questions_png = btn_dir / "questions.png"
         back_png = btn_dir / "back_to_main.png"
 
-        # Image buttons (size comes from PNG itself)
-        btn_learn = ImageButton(learn_png)
-        btn_questions = ImageButton(questions_png)
-        btn_back_main = ImageButton(back_png)
+        self._mm_btn_learn = ImageButton(learn_png)
+        self._mm_btn_questions = ImageButton(questions_png)
+        self._mm_btn_back_main = ImageButton(back_png)
 
-        btn_learn.clicked.connect(lambda: (self._click(), self.open_learn_levels()))
-        btn_questions.clicked.connect(lambda: (self._click(), self.stack.setCurrentWidget(self.questions_page)))
-        btn_back_main.clicked.connect(lambda: (self._click(), self.go_back_callback()))
+        self._mm_btn_learn.clicked.connect(lambda: (self._click(), self.open_learn_levels()))
+        self._mm_btn_questions.clicked.connect(lambda: (self._click(), self.stack.setCurrentWidget(self.questions_page)))
+        self._mm_btn_back_main.clicked.connect(lambda: (self._click(), self.go_back_callback()))
 
-        col.addWidget(btn_learn, 0, Qt.AlignmentFlag.AlignCenter)
-        col.addWidget(btn_questions, 0, Qt.AlignmentFlag.AlignCenter)
-        col.addSpacing(16)
-        col.addWidget(btn_back_main, 0, Qt.AlignmentFlag.AlignCenter)
+        center_col.addWidget(self._mm_btn_learn, 0, Qt.AlignmentFlag.AlignHCenter)
+        center_col.addWidget(self._mm_btn_questions, 0, Qt.AlignmentFlag.AlignHCenter)
+        center_col.addWidget(self._mm_btn_back_main, 0, Qt.AlignmentFlag.AlignHCenter)
 
-        center_row.addLayout(col)
-        center_row.addStretch()
-        ov.addLayout(center_row)
+        center_col.addStretch(1)
 
-        ov.addStretch()
+        right_spacer = QWidget()
+        right_spacer.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self._make_transparent_widget(right_spacer)
+        body.addWidget(right_spacer, 1)
 
-        # Apply background image based on module key
         bg = self._find_background_for_module()
         if bg is not None:
             page.set_background_path(bg)
 
+        mp = self._mascot_skin_path()
+        self._mm_mascot_pm = QPixmap(str(mp)) if mp and mp.exists() else None
+
+        self._apply_main_menu_scaling()
         return page
 
+    def _apply_main_menu_scaling(self):
+        if not (self._mm_btn_learn and self._mm_btn_questions and self._mm_btn_back_main and self._mm_mascot_label):
+            return
+
+        w = max(1, self.width())
+        h = max(1, self.height())
+
+        btn_w = max(320, min(520, int(w * 0.40)))
+        btn_h = max(78, min(140, int(h * 0.12)))
+
+        self._mm_btn_learn.set_scale(btn_w, btn_h)
+        self._mm_btn_questions.set_scale(btn_w, btn_h)
+        self._mm_btn_back_main.set_scale(max(280, int(btn_w * 0.78)), max(70, int(btn_h * 0.90)))
+
+        mascot_target_h = max(260, min(560, int(h * 0.62)))
+        mascot_target_w = max(200, min(560, int(w * 0.30)))
+
+        if self._mm_mascot_pm and not self._mm_mascot_pm.isNull():
+            scaled = self._mm_mascot_pm.scaled(
+                QSize(mascot_target_w, mascot_target_h),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self._mm_mascot_label.setPixmap(scaled)
+        else:
+            self._mm_mascot_label.setPixmap(QPixmap())
+            self._mm_mascot_label.setText("")
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._apply_main_menu_scaling()
+        self._apply_learn_levels_scaling()
+        self._apply_cards_scaling()
+
     # =========================================================
-    # PAGE 1: LEARN LEVEL SELECT (KEEP AS CODE UI FOR NOW)
+    # DB PROGRESS / UNLOCK HELPERS
+    # =========================================================
+    def _db_get_max_unlocked_level(self) -> int:
+        candidates = [
+            ("get_max_unlocked_level", (self.module_key,)),
+            ("get_unlocked_level", (self.module_key,)),
+            ("get_current_level", (self.module_key,)),
+            ("get_level", (self.module_key,)),
+            ("get_module_level", (self.module_key,)),
+            ("get_progress_level", (self.module_key,)),
+        ]
+
+        for name, args in candidates:
+            try:
+                fn = getattr(self.db, name, None)
+                if callable(fn):
+                    val = fn(*args)
+                    if isinstance(val, int) and val >= 1:
+                        return val
+            except Exception:
+                pass
+
+        candidates2 = [
+            ("get_progress", (self.module_key,)),
+            ("get_module_progress", (self.module_key,)),
+            ("get_user_progress", (self.module_key,)),
+        ]
+        for name, args in candidates2:
+            try:
+                fn = getattr(self.db, name, None)
+                if callable(fn):
+                    data = fn(*args)
+                    if isinstance(data, dict):
+                        for k in ("level", "current_level", "unlocked_level", "max_level"):
+                            if k in data and isinstance(data[k], int) and data[k] >= 1:
+                                return data[k]
+            except Exception:
+                pass
+
+        return 1
+
+    def _is_level_unlocked(self, level: int) -> bool:
+        if level <= 1:
+            return True
+        max_lvl = self._db_get_max_unlocked_level()
+        return level <= max_lvl
+
+    # =========================================================
+    # PAGE 1: LEARN LEVEL SELECT
     # =========================================================
     def _build_learn_levels_page(self) -> QWidget:
+        from PyQt6.QtGui import QIcon, QPixmap
+        from PyQt6.QtCore import QSize
+
         page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(18, 14, 18, 18)
-        layout.setSpacing(12)
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(18, 14, 18, 18)
+        outer.setSpacing(10)
 
-        tb = self._make_topbar("Pratigo")
+        tb = self._make_topbar(title="", on_back=lambda: self.stack.setCurrentWidget(self.main_menu_page))
         tb.setObjectName("TopBarInstance")
-        layout.addWidget(tb)
+        try:
+            tb.set_back_visible(True)
+        except Exception:
+            pass
+        outer.addWidget(tb)
 
-        info = QLabel("Unlocked levels are active; others are locked.")
-        info.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        info.setWordWrap(True)
-        layout.addWidget(info)
+        self._lvl_learn_text_label = QLabel()
+        self._lvl_learn_text_label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+        self._make_transparent_widget(self._lvl_learn_text_label)
 
-        layout.addStretch()
+        lt = self._levels_learn_text_path()
+        if lt:
+            pm = QPixmap(str(lt))
+            if not pm.isNull():
+                self._lvl_learn_text_label.setPixmap(pm)
+        outer.addWidget(self._lvl_learn_text_label)
 
-        self.learn_level_buttons: dict[int, QPushButton] = {}
+        body = QHBoxLayout()
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(22)
+        outer.addLayout(body, 1)
+
+        left = QWidget()
+        self._make_transparent_widget(left)
+        left.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        left.setMinimumWidth(520)
+
+        left_col = QVBoxLayout(left)
+        left_col.setContentsMargins(0, 0, 0, 0)
+        left_col.setSpacing(18)
+
+        grid_wrap = QWidget(left)
+        self._lvl_grid_wrap = grid_wrap
+        grid_wrap.setStyleSheet("background: transparent; border: none;")
+        grid_wrap.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+        grid = QGridLayout()
+        grid_wrap.setLayout(grid)
+        grid.setContentsMargins(10, 10, 10, 10)
+        grid.setHorizontalSpacing(20)
+        grid.setVerticalSpacing(20)
+        grid.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self._lvl_available_grid = grid
+
+        base_path = r"C:\Users\yigit\OneDrive\Desktop\proje\Pratigo_App\src\pratigo\assets\levels_screen"
+
+        positions = {
+            1: (0, 0), 2: (0, 1), 3: (0, 2),
+            4: (1, 0), 5: (1, 1), 6: (1, 2),
+            7: (2, 0), 8: (2, 1), 9: (2, 2), 10: (2, 3),
+        }
+
+        self.learn_level_tiles = {}
+
         for lvl in range(1, 11):
-            btn = QPushButton(f"Level {lvl}")
-            btn.setMinimumHeight(44)
-            self._apply_soft_shadow(btn, blur=22, y=8, alpha=55)
-            btn.clicked.connect(lambda _, x=lvl: (self._click(), self.show_level_learn(x)))
-            layout.addWidget(btn)
-            self.learn_level_buttons[lvl] = btn
+            try:
+                is_unlocked = self._is_level_unlocked(lvl)
+            except Exception:
+                is_unlocked = (lvl == 1)
 
-        layout.addStretch()
+            folder = "available" if is_unlocked else "locked"
+            suffix = "available" if is_unlocked else "locked"
+            filename = f"level_{lvl}_{suffix}.png"
+            full_path = os.path.join(base_path, folder, filename)
+
+            btn = QPushButton()
+            btn.setFixedSize(140, 95)
+            btn.setStyleSheet("background: transparent; border: none;")
+
+            if is_unlocked:
+                btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn.clicked.connect(lambda _, x=lvl: (self._click(), self.show_level_learn(x)))
+            else:
+                btn.setCursor(Qt.CursorShape.ForbiddenCursor)
+                btn.clicked.connect(lambda: self._click())
+
+            if os.path.exists(full_path):
+                pix = QPixmap(full_path)
+                if not pix.isNull():
+                    btn.setIcon(QIcon(pix))
+                    btn.setIconSize(QSize(140, 95))
+                else:
+                    btn.setText(f"ERR {lvl}")
+                    btn.setStyleSheet("background: orange; color: black; border-radius: 10px;")
+            else:
+                btn.setText(f"L-{lvl}")
+                btn.setStyleSheet("background: red; color: white; font-weight: bold; border-radius: 10px;")
+
+            if lvl in positions:
+                r, c = positions[lvl]
+                grid.addWidget(btn, r, c)
+                self.learn_level_tiles[lvl] = btn
+
+        left_col.addWidget(grid_wrap, 1)
+
+        right = QWidget()
+        self._make_transparent_widget(right)
+        right.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+        right_col = QVBoxLayout(right)
+        self._lvl_right_mascot_label = QLabel()
+        self._lvl_right_mascot_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self._make_transparent_widget(self._lvl_right_mascot_label)
+        self._lvl_right_mascot_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+        mp = self._levels_screen_mascot_path()
+        if mp:
+            self._lvl_right_mascot_pm = QPixmap(str(mp))
+            if self._lvl_right_mascot_pm and not self._lvl_right_mascot_pm.isNull():
+                self._lvl_right_mascot_label.setPixmap(self._lvl_right_mascot_pm)
+
+        right_col.addWidget(self._lvl_right_mascot_label, 1)
+
+        body.addWidget(left, 3)
+        body.addWidget(right, 1)
+
         return page
 
+    def refresh_learn_level_buttons(self):
+        pass
+
+    def _apply_learn_levels_scaling(self):
+        w = max(1, self.width())
+        h = max(1, self.height())
+
+        btn_w = max(100, min(160, int(w * 0.13)))
+        btn_h = max(60, min(100, int(h * 0.10)))
+
+        for _, tile in self.learn_level_tiles.items():
+            if isinstance(tile, QPushButton):
+                tile.setFixedSize(btn_w, btn_h)
+                tile.setIconSize(QSize(btn_w, btn_h))
+            elif hasattr(tile, "set_scale"):
+                tile.set_scale(btn_w, btn_h)
+
+        if self._lvl_learn_text_label and self._lvl_learn_text_pm and not self._lvl_learn_text_pm.isNull():
+            target_w = max(300, min(int(w * 0.60), 800))
+            target_h = max(60, min(int(h * 0.14), 150))
+            pm = self._lvl_learn_text_pm.scaled(
+                QSize(target_w, target_h),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self._lvl_learn_text_label.setPixmap(pm)
+
+        if self._lvl_right_mascot_label and self._lvl_right_mascot_pm and not self._lvl_right_mascot_pm.isNull():
+            target_w = int(w * 0.24)
+            target_h = int(h * 0.60)
+
+            pm = self._lvl_right_mascot_pm.scaled(
+                QSize(target_w, target_h),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self._lvl_right_mascot_label.setPixmap(pm)
+
     def open_learn_levels(self):
-        self.refresh_learn_level_buttons()
+        self._apply_learn_levels_scaling()
         self.stack.setCurrentWidget(self.learn_levels_page)
 
-    def refresh_learn_level_buttons(self):
-        available_levels = set(self.db.get_available_levels(self.module_key))
-        unlocked_levels = set(self.db.get_unlocked_levels(self.module_key))
-
-        for lvl, btn in self.learn_level_buttons.items():
-            has_words = lvl in available_levels
-            is_unlocked = lvl in unlocked_levels
-            enabled = has_words and is_unlocked
-            btn.setEnabled(enabled)
-            btn.setText(f"Level {lvl} – available" if enabled else f"Level {lvl} – locked")
-
     # =========================================================
-    # PAGE 2: LEARN TERMS (KEEP AS CODE UI FOR NOW)
+    # PAGE 2: LEARN TERMS (LEARN CARDS)
     # =========================================================
     def _build_level_learn_page(self) -> QWidget:
         page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(18, 14, 18, 18)
-        layout.setSpacing(12)
 
-        tb = self._make_topbar("Pratigo")
+        self._learn_page_layout = QVBoxLayout(page)
+        self._learn_page_layout.setContentsMargins(18, 14, 18, 18)
+        self._learn_page_layout.setSpacing(14)
+
+        tb = self._make_topbar("", on_back=lambda: self.stack.setCurrentWidget(self.learn_levels_page))
         tb.setObjectName("TopBarInstance")
-        layout.addWidget(tb)
+        try:
+            tb.set_back_visible(True)
+        except Exception:
+            pass
+        self._learn_page_layout.addWidget(tb)
 
-        self.level_title_label = QLabel("Level Terms")
-        f = self.level_title_label.font()
-        f.setPointSize(18)
-        f.setBold(True)
-        self.level_title_label.setFont(f)
-        self.level_title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.level_title_label)
+        header = QWidget()
+        header.setStyleSheet("""
+            QWidget {
+                background: rgba(255,255,255,245);
+                border-radius: 22px;
+            }
+        """)
+        self._apply_soft_shadow(header, blur=30, y=10, alpha=55)
 
-        info = QLabel("Study these key terms before starting the questions.")
-        info.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        info.setWordWrap(True)
-        layout.addWidget(info)
+        header_lay = QVBoxLayout(header)
+        header_lay.setContentsMargins(22, 16, 22, 16)
+        header_lay.setSpacing(6)
 
-        layout.addStretch()
+        self._cards_header_title = QLabel("Medical - Level -1 Terms")
+        self._cards_header_title.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
-        card = QWidget()
-        card.setProperty("class", "Card")
-        card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(22, 20, 22, 20)
-        card_layout.setSpacing(10)
-        self._apply_soft_shadow(card, blur=34, y=12, alpha=55)
+        title_font = QFont()
+        title_font.setFamilies(["Comic Sans MS", "Arial Rounded MT Bold", "Segoe UI"])
+        title_font.setPointSize(28)
+        title_font.setBold(True)
+        self._cards_header_title.setFont(title_font)
+        self._cards_header_title.setStyleSheet("color: #0b0b0b;")
 
-        self.term_label = QLabel()
-        tf = self.term_label.font()
-        tf.setPointSize(26)
-        tf.setBold(True)
-        self.term_label.setFont(tf)
-        self.term_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        card_layout.addWidget(self.term_label)
+        self._cards_header_subtitle = QLabel("Study these key terms before starting the question.")
+        self._cards_header_subtitle.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        sub_font = QFont()
+        sub_font.setFamilies(["Comic Sans MS", "Arial Rounded MT Bold", "Segoe UI"])
+        sub_font.setPointSize(16)
+        sub_font.setBold(True)
+        self._cards_header_subtitle.setFont(sub_font)
+        self._cards_header_subtitle.setStyleSheet("color: #0b0b0b;")
+        self._cards_header_subtitle.setWordWrap(True)
 
-        self.definition_label = QLabel()
-        self.definition_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.definition_label.setWordWrap(True)
-        card_layout.addWidget(self.definition_label)
+        header_lay.addWidget(self._cards_header_title)
+        header_lay.addWidget(self._cards_header_subtitle)
+        self._learn_page_layout.addWidget(header)
 
-        self.example_label = QLabel()
-        self.example_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.example_label.setWordWrap(True)
-        card_layout.addWidget(self.example_label)
+        self._cards_card = QWidget()
+        self._cards_card.setStyleSheet("""
+            QWidget {
+                background: rgba(255,255,255,245);
+                border-radius: 26px;
+            }
+        """)
+        self._apply_soft_shadow(self._cards_card, blur=36, y=12, alpha=55)
+        self._cards_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-        self.synonyms_label = QLabel()
-        self.synonyms_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.synonyms_label.setWordWrap(True)
-        card_layout.addWidget(self.synonyms_label)
+        card_lay = QVBoxLayout(self._cards_card)
+        card_lay.setContentsMargins(34, 28, 34, 28)
+        card_lay.setSpacing(16)
 
-        layout.addWidget(card)
-        layout.addStretch()
+        self._cards_term = QLabel("symptom")
+        self._cards_term.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        term_font = QFont()
+        term_font.setFamilies(["Comic Sans MS", "Arial Rounded MT Bold", "Segoe UI"])
+        term_font.setPointSize(26)
+        term_font.setBold(True)
+        self._cards_term.setFont(term_font)
+        self._cards_term.setStyleSheet("color: #0b0b0b;")
+        card_lay.addWidget(self._cards_term)
+
+        body_font = QFont()
+        body_font.setFamilies(["Comic Sans MS", "Arial Rounded MT Bold", "Segoe UI"])
+        body_font.setPointSize(14)
+        body_font.setBold(True)
+
+        self._cards_def = QLabel()
+        self._cards_def.setFont(body_font)
+        self._cards_def.setWordWrap(True)
+        self._cards_def.setStyleSheet("color: #0b0b0b;")
+        card_lay.addWidget(self._cards_def)
+
+        self._cards_ex = QLabel()
+        self._cards_ex.setFont(body_font)
+        self._cards_ex.setWordWrap(True)
+        self._cards_ex.setStyleSheet("color: #0b0b0b;")
+        card_lay.addWidget(self._cards_ex)
+
+        self._cards_syn = QLabel()
+        self._cards_syn.setFont(body_font)
+        self._cards_syn.setWordWrap(True)
+        self._cards_syn.setStyleSheet("color: #0b0b0b;")
+        card_lay.addWidget(self._cards_syn)
+
+        self._learn_page_layout.addWidget(self._cards_card, 1)
 
         nav = QHBoxLayout()
-        self.prev_button = QPushButton("Previous")
-        self.next_button = QPushButton("Next")
-        self.prev_button.setMinimumHeight(46)
-        self.next_button.setMinimumHeight(46)
-        self._apply_soft_shadow(self.prev_button, blur=22, y=8, alpha=55)
-        self._apply_soft_shadow(self.next_button, blur=22, y=8, alpha=55)
-        nav.addWidget(self.prev_button)
-        nav.addWidget(self.next_button)
-        layout.addLayout(nav)
+        nav.setContentsMargins(0, 0, 0, 0)
+        nav.setSpacing(18)
 
-        self.prev_button.clicked.connect(lambda: (self._click(), self._show_previous()))
-        self.next_button.clicked.connect(lambda: (self._click(), self._show_next()))
+        self._btn_prev_img = ImageButton(self._learn_cards_prev_path())
+        self._btn_next_img = ImageButton(self._learn_cards_next_path())
 
-        back_btn = QPushButton("Back to Levels")
-        back_btn.setMinimumHeight(46)
-        self._apply_soft_shadow(back_btn, blur=22, y=8, alpha=55)
-        back_btn.clicked.connect(lambda: (self._click(), self.stack.setCurrentWidget(self.learn_levels_page)))
-        layout.addWidget(back_btn)
+        self._btn_prev_img.clicked.connect(lambda: (self._click(), self._show_previous()))
+        self._btn_next_img.clicked.connect(lambda: (self._click(), self._show_next()))
+
+        nav.addWidget(self._btn_prev_img, 0, Qt.AlignmentFlag.AlignLeft)
+        nav.addStretch(1)
+        nav.addWidget(self._btn_next_img, 0, Qt.AlignmentFlag.AlignRight)
+
+        self._learn_page_layout.addLayout(nav)
 
         return page
+
+    def _apply_cards_scaling(self):
+        w = max(1, self.width())
+        h = max(1, self.height())
+
+        if self._btn_prev_img and self._btn_next_img:
+            bw = max(160, min(260, int(w * 0.20)))
+            bh = max(70, min(120, int(h * 0.12)))
+            self._btn_prev_img.set_scale(bw, bh)
+            self._btn_next_img.set_scale(bw, bh)
+
+        percentage = 0.15 if w > 1200 else (0.10 if w > 800 else 0.05)
+        margin_x = int(w * percentage)
+
+        if self._learn_page_layout:
+            self._learn_page_layout.setContentsMargins(margin_x, 14, margin_x, 18)
 
     def show_level_learn(self, level: int):
         self.current_level = level
@@ -516,24 +880,38 @@ class BaseModulePage(QWidget):
             }]
 
         self.level_index = 0
-        self.level_title_label.setText(f"{self.module_display_name} – Level {level} Terms")
+
+        if self._cards_header_title:
+            self._cards_header_title.setText(f"{self.module_display_name} - Level -{level} Terms")
+
         self._update_level_display()
+        self._apply_cards_scaling()
         self.stack.setCurrentWidget(self.level_learn_page)
 
     def _update_level_display(self):
         entry = self.level_entries[self.level_index]
-        self.term_label.setText(entry.get("term", ""))
 
+        term = entry.get("term", "")
         d = entry.get("definition", "")
         e = entry.get("example", "")
         s = entry.get("synonyms", "")
 
-        self.definition_label.setText(f"Definition:\n{d}")
-        self.example_label.setText(f"Example:\n{e}" if e else "Example:\n—")
-        self.synonyms_label.setText(f"Synonyms:\n{s}" if s else "Synonyms:\n—")
+        if self._cards_term:
+            self._cards_term.setText(term)
 
-        self.prev_button.setEnabled(self.level_index > 0)
-        self.next_button.setEnabled(self.level_index < len(self.level_entries) - 1)
+        if self._cards_def:
+            self._cards_def.setText(f"Definition:\n{d}")
+
+        if self._cards_ex:
+            self._cards_ex.setText(f"Example:\n{e}" if e else "Example:\n—")
+
+        if self._cards_syn:
+            self._cards_syn.setText(f"Synonyms:\n{s}" if s else "Synonyms:\n—")
+
+        if self._btn_prev_img:
+            self._btn_prev_img.setEnabled(self.level_index > 0)
+        if self._btn_next_img:
+            self._btn_next_img.setEnabled(self.level_index < len(self.level_entries) - 1)
 
     def _show_previous(self):
         if self.level_index > 0:
@@ -547,3 +925,6 @@ class BaseModulePage(QWidget):
 
     def on_progress_changed(self):
         self.refresh_learn_level_buttons()
+        self.refresh_topbars()
+        self._apply_learn_levels_scaling()
+        self._apply_cards_scaling()

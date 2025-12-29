@@ -1,5 +1,28 @@
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QPushButton, QProgressBar, QHBoxLayout
+import os
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QPushButton, QProgressBar, QHBoxLayout, QFrame
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QGraphicsDropShadowEffect
+
+# Try to reduce Qt multimedia ffmpeg spam (best if in main.py before Qt init)
+os.environ.setdefault("QT_LOGGING_RULES", "qt.multimedia.ffmpeg=false")
+
+
+def _clamp(v: int, mn: int, mx: int) -> int:
+    return max(mn, min(mx, v))
+
+
+def _shadow(w, blur=26, y=10, alpha=55):
+    try:
+        if w.graphicsEffect() is not None:
+            return
+        eff = QGraphicsDropShadowEffect(w)
+        eff.setBlurRadius(int(blur))
+        eff.setOffset(0, int(y))
+        eff.setColor(QColor(0, 0, 0, int(alpha)))
+        w.setGraphicsEffect(eff)
+    except Exception:
+        pass
 
 
 class FinishScreen(QWidget):
@@ -21,69 +44,93 @@ class FinishScreen(QWidget):
 
         self._passed = False
         self._next_enabled = False
+        self._style_key = None
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setSpacing(16)
+
+        # Main card
+        self.card = QFrame()
+        self.card.setObjectName("FinishCard")
+        self.card.setStyleSheet("""
+            QFrame#FinishCard{
+                background: rgba(255,255,255,0.85);
+                border-radius: 22px;
+            }
+        """)
+        _shadow(self.card, blur=34, y=12, alpha=55)
+
+        c = QVBoxLayout(self.card)
+        c.setContentsMargins(28, 26, 28, 26)
+        c.setSpacing(12)
 
         self.title = QLabel("Finished")
-        f = self.title.font()
-        f.setPointSize(22)
-        f.setBold(True)
-        self.title.setFont(f)
         self.title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.title)
+        self.title.setStyleSheet("background: transparent; font-size: 26px; font-weight: 900;")
+        c.addWidget(self.title)
 
         self.score_label = QLabel("")
         self.score_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.score_label.setWordWrap(True)
-        layout.addWidget(self.score_label)
+        self.score_label.setStyleSheet("background: transparent; font-size: 18px; font-weight: 900;")
+        c.addWidget(self.score_label)
 
         self.percent_label = QLabel("")
         self.percent_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.percent_label)
-
-        layout.addSpacing(8)
+        self.percent_label.setStyleSheet("background: transparent; font-size: 16px; font-weight: 900;")
+        c.addWidget(self.percent_label)
 
         self.bar = QProgressBar()
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
-        self.bar.setTextVisible(True)
+        self.bar.setTextVisible(False)
         self.bar.setMinimumHeight(18)
-
-        # Minimal rounded look
         self.bar.setStyleSheet("""
-            QProgressBar {
-                border: 1px solid #444;
-                border-radius: 8px;
-                text-align: center;
-                height: 18px;
-            }
-            QProgressBar::chunk {
-                border-radius: 8px;
-            }
+            QProgressBar { background: rgba(255,255,255,0.70); border-radius: 9px; }
+            QProgressBar::chunk { background: #E56B4A; border-radius: 9px; }
         """)
-        layout.addWidget(self.bar)
+        c.addWidget(self.bar)
 
-        layout.addStretch()
+        layout.addWidget(self.card, 0, Qt.AlignmentFlag.AlignHCenter)
 
-        # Buttons
+        # Buttons row
         btn_row = QHBoxLayout()
+        btn_row.setSpacing(14)
 
         self.btn_retry = QPushButton("Retry")
         self.btn_back = QPushButton("Back to Levels")
         self.btn_next = QPushButton("Next Level")
 
         for b in (self.btn_retry, self.btn_back, self.btn_next):
-            b.setMinimumHeight(42)
-            btn_row.addWidget(b)
+            b.setMinimumHeight(52)
+            _shadow(b, blur=22, y=8, alpha=55)
+
+        self.btn_retry.setStyleSheet("""
+            QPushButton { border:none; background:#F6D46B; border-radius:18px; padding:12px 16px; font-size:16px; font-weight:900; }
+        """)
+        self.btn_back.setStyleSheet("""
+            QPushButton { border:none; background:rgba(255,255,255,0.92); border-radius:18px; padding:12px 16px; font-size:16px; font-weight:900; }
+        """)
+        self.btn_next.setStyleSheet("""
+            QPushButton { border:none; background:#8ED8A2; border-radius:18px; padding:12px 16px; font-size:16px; font-weight:900; }
+            QPushButton:disabled { background: rgba(255,255,255,0.60); }
+        """)
+
+        btn_row.addWidget(self.btn_retry)
+        btn_row.addWidget(self.btn_back)
+        btn_row.addWidget(self.btn_next)
 
         layout.addLayout(btn_row)
+        layout.addStretch(1)
 
-        # Signals (NOT quiz options => click sound is OK)
+        # Signals
         self.btn_retry.clicked.connect(self._retry)
         self.btn_back.clicked.connect(self._back)
         self.btn_next.clicked.connect(self._next)
 
         self._apply_next_state()
+        self._apply_scaling()
 
     def set_result(self, passed: bool, score: int, total: int, next_enabled: bool):
         self._passed = passed
@@ -95,15 +142,15 @@ class FinishScreen(QWidget):
 
         if passed:
             self.title.setText("✅ Level Passed!")
-            # Passed -> green chunk
-            self.bar.setStyleSheet(self.bar.styleSheet() + """
-                QProgressBar::chunk { background: #2ecc71; }
+            self.bar.setStyleSheet("""
+                QProgressBar { background: rgba(255,255,255,0.70); border-radius: 9px; }
+                QProgressBar::chunk { background: #7BCB8C; border-radius: 9px; }
             """)
         else:
             self.title.setText("❌ Level Failed")
-            # Failed -> red/orange chunk
-            self.bar.setStyleSheet(self.bar.styleSheet() + """
-                QProgressBar::chunk { background: #e74c3c; }
+            self.bar.setStyleSheet("""
+                QProgressBar { background: rgba(255,255,255,0.70); border-radius: 9px; }
+                QProgressBar::chunk { background: #B35A55; border-radius: 9px; }
             """)
 
         self.score_label.setText(f"Score: {score} / {total}")
@@ -111,9 +158,35 @@ class FinishScreen(QWidget):
         self.bar.setValue(pct)
 
         self._apply_next_state()
+        self._apply_scaling()
 
     def _apply_next_state(self):
-        self.btn_next.setEnabled(bool(self._next_enabled))
+        # IMPORTANT: failed -> hide completely
+        self.btn_next.setVisible(bool(self._passed))
+        self.btn_next.setEnabled(bool(self._passed and self._next_enabled))
+
+    def _apply_scaling(self):
+        w = max(1, self.width())
+        h = max(1, self.height())
+        key = (w, h)
+        if self._style_key == key:
+            return
+        self._style_key = key
+
+        card_w = _clamp(int(w * 0.60), 520, 860)
+        self.card.setFixedWidth(card_w)
+
+        title_px = _clamp(int(h * 0.040), 22, 38)
+        score_px = _clamp(int(h * 0.026), 16, 24)
+        pct_px = _clamp(int(h * 0.022), 14, 20)
+
+        self.title.setStyleSheet(f"background: transparent; font-size: {title_px}px; font-weight: 900;")
+        self.score_label.setStyleSheet(f"background: transparent; font-size: {score_px}px; font-weight: 900;")
+        self.percent_label.setStyleSheet(f"background: transparent; font-size: {pct_px}px; font-weight: 900;")
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._apply_scaling()
 
     def _click(self):
         if self.audio:

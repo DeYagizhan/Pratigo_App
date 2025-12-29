@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import traceback
 import random
 from pathlib import Path
@@ -16,17 +17,30 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QProgressBar,
     QGraphicsDropShadowEffect,
-    QScrollArea,
     QSizePolicy,
+    QFrame,
+    QGraphicsOpacityEffect,
 )
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QPixmap, QColor
+from PyQt6.QtGui import QPixmap, QColor, QIcon, QPainter
 
 from pratigo.ui.question_image_resolver import resolve_question_image_path
 from pratigo.ui.top_bar import TopBar
 
+# Try to use your image-based buttons (if available)
+try:
+    from pratigo.ui.image_button import ImageButton  # type: ignore
+except Exception:
+    ImageButton = None  # fallback
+
+# Try to reduce Qt multimedia ffmpeg spam (works best if executed very early in app startup)
+os.environ.setdefault("QT_LOGGING_RULES", "qt.multimedia.ffmpeg=false")
 
 PASS_SCORE = 15  # 17 soruda 15 doğru
+
+
+def _clamp(v: int, mn: int, mx: int) -> int:
+    return max(mn, min(mx, v))
 
 
 class QuestionsPage(QWidget):
@@ -75,10 +89,24 @@ class QuestionsPage(QWidget):
 
         self._img_resize_pending: bool = False
         self._last_img_target_h: int | None = None
+        self._last_img_target_w: int | None = None
         self._last_scaled_key: tuple[int, int] | None = None
 
         # keep topbars for avatar refresh
         self._topbars: list[TopBar] = []
+
+        # level-select visuals
+        self._levels_title_pm: QPixmap | None = None
+        self._levels_mascot_pm: QPixmap | None = None
+        self._levels_scaled_key: tuple[int, int] | None = None
+
+        # quiz visuals
+        self._quiz_left_mascot_pm: QPixmap | None = None
+        self._quiz_left_scaled_key: tuple[int, int] | None = None
+
+        # cached for dynamic sizing
+        self._quiz_style_key: tuple[int, int] | None = None
+        self._finish_style_key: tuple[int, int] | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 14, 18, 18)
@@ -155,8 +183,8 @@ class QuestionsPage(QWidget):
                     "❌ Internal error occurred.\n\n"
                     "Please check the terminal output (traceback) and send it."
                 )
-            if hasattr(self, "feedback_label"):
-                self.feedback_label.setText("")
+            if hasattr(self, "feedback_body"):
+                self.feedback_body.setText("")
             if hasattr(self, "next_btn"):
                 self.next_btn.setEnabled(False)
             return None
@@ -214,7 +242,7 @@ class QuestionsPage(QWidget):
     def _update_quiz_progress_ui(self):
         total = max(1, len(self.questions))
         current = min(self.current_index + 1, total)
-        self.quiz_progress_label.setText(f"Question {current}/{total}")
+        self.quiz_progress_label.setText(f"Questions {current}/{total}")
         self.quiz_progress_bar.setValue(int((current / total) * 100))
 
     # -------------------------
@@ -245,6 +273,9 @@ class QuestionsPage(QWidget):
             counters[t] += 1
             self._img_index_map[qid] = idx
 
+    # -------------------------
+    # IMAGE
+    # -------------------------
     def _update_question_image(self):
         if self.selected_level is None or not self.current_question:
             self.question_image.hide()
@@ -296,28 +327,35 @@ class QuestionsPage(QWidget):
         self._apply_scaled_pixmap()
 
     def _calc_target_image_height(self) -> int:
+        # bigger on large screens, still shrink on small
         h = max(1, self.height())
-        target = int(h * 0.40)
-        return max(220, min(520, target))
+        target = int(h * 0.32)
+        return _clamp(target, 170, 520)
+
+    def _calc_target_image_width(self) -> int:
+        w = max(1, self.width())
+        target = int(w * 0.24)
+        return _clamp(target, 220, 520)
 
     def _update_image_frame_size(self):
-        target = self._calc_target_image_height()
-        cur_h = self.question_image.height() if hasattr(self, "question_image") else 0
+        target_h = self._calc_target_image_height()
+        target_w = self._calc_target_image_width()
 
-        if self._last_img_target_h is not None and target == self._last_img_target_h:
-            return
-        if abs(target - cur_h) <= 3:
+        if self._last_img_target_h == target_h and self._last_img_target_w == target_w:
             return
 
-        self._last_img_target_h = target
-        self.question_image.setFixedHeight(target)
+        self._last_img_target_h = target_h
+        self._last_img_target_w = target_w
+
+        # fixed box to scale pixmap consistently and keep centered
+        self.question_image.setFixedSize(target_w, target_h)
 
     def _apply_scaled_pixmap(self):
         if not self._current_pixmap or self._current_pixmap.isNull():
             return
 
-        w = max(200, self.question_image.width())
-        h = max(200, self.question_image.height())
+        w = max(220, self.question_image.width())
+        h = max(170, self.question_image.height())
 
         key = (w, h)
         if self._last_scaled_key == key:
@@ -333,23 +371,173 @@ class QuestionsPage(QWidget):
         self.question_image.setPixmap(scaled)
         self.question_image.show()
 
-    def _debounced_image_resize_update(self):
-        self._img_resize_pending = False
-        if not hasattr(self, "question_image"):
-            return
-        if not self.question_image.isVisible():
-            return
-        if not self._current_pixmap or self._current_pixmap.isNull():
-            return
-        self._update_image_frame_size()
-        self._apply_scaled_pixmap()
+    # -------------------------
+    # QUIZ LEFT MASCOT (BIGGER)
+    # -------------------------
+    def _quiz_left_mascot_path(self) -> Path | None:
+        p = self._assets_dir() / "mascot_skins" / "level_screen_questions_skin.png"
+        return p if p.exists() else None
 
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if hasattr(self, "question_image") and self.question_image.isVisible():
-            if not self._img_resize_pending:
-                self._img_resize_pending = True
-                QTimer.singleShot(0, self._debounced_image_resize_update)
+    def _apply_quiz_left_mascot(self):
+        mp = self._quiz_left_mascot_path()
+        self._quiz_left_mascot_pm = QPixmap(str(mp)) if mp else QPixmap()
+        self._quiz_left_scaled_key = None
+        self._apply_quiz_left_scaling()
+
+    def _apply_quiz_left_scaling(self):
+        if not hasattr(self, "quiz_left_mascot"):
+            return
+
+        w = max(1, self.width())
+        h = max(1, self.height())
+        key = (w, h)
+        if self._quiz_left_scaled_key == key:
+            return
+        self._quiz_left_scaled_key = key
+
+        if self._quiz_left_mascot_pm and not self._quiz_left_mascot_pm.isNull():
+            # bigger
+            max_h = int(h * 0.34)
+            max_w = int(w * 0.24)
+            scaled = self._quiz_left_mascot_pm.scaled(
+                max_w,
+                max_h,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self.quiz_left_mascot.setPixmap(scaled)
+            self.quiz_left_mascot.setVisible(True)
+        else:
+            self.quiz_left_mascot.clear()
+            self.quiz_left_mascot.setVisible(False)
+
+    # -------------------------
+    # LEVELS (same as before)
+    # -------------------------
+    def _levels_dir(self) -> Path:
+        return self._assets_dir() / "levels_screen"
+
+    def _resolve_level_tile_path(self, level: int, is_available: bool) -> Path | None:
+        suffix = "available" if is_available else "locked"
+        folder = self._levels_dir() / suffix
+        name = f"level_{level}_{suffix}.png"
+        p = folder / name
+        return p if p.exists() else None
+
+    def _questions_title_path(self) -> Path | None:
+        levels = self._levels_dir()
+        mapping = {
+            "medical": levels / "medical_questions_text.png",
+            "law": levels / "law_questions_text.png",
+            "technical_services": levels / "technical_services_questions_text.png",
+        }
+        p = mapping.get(self.module)
+        return p if p and p.exists() else None
+
+    def _questions_mascot_path(self) -> Path | None:
+        p = self._assets_dir() / "mascot_skins" / "level_screen_questions_skin.png"
+        return p if p.exists() else None
+
+    def _apply_levels_header_images(self):
+        tp = self._questions_title_path()
+        self._levels_title_pm = QPixmap(str(tp)) if tp else QPixmap()
+        if self._levels_title_pm.isNull():
+            self.levels_title_label.setText(f"{self._module_title().upper()}-QUESTIONS")
+        else:
+            self.levels_title_label.setText("")
+            self.levels_title_label.setPixmap(self._levels_title_pm)
+
+        mp = self._questions_mascot_path()
+        self._levels_mascot_pm = QPixmap(str(mp)) if mp else QPixmap()
+        if self._levels_mascot_pm.isNull():
+            self.levels_mascot_label.clear()
+        else:
+            self.levels_mascot_label.setPixmap(self._levels_mascot_pm)
+
+        self._levels_scaled_key = None
+        self._apply_levels_scaling()
+
+    def _apply_levels_scaling(self):
+        w = max(1, self.width())
+        h = max(1, self.height())
+        key = (w, h)
+        if self._levels_scaled_key == key:
+            return
+        self._levels_scaled_key = key
+
+        if self._levels_title_pm and not self._levels_title_pm.isNull():
+            max_w = int(w * 0.62)
+            max_h = int(h * 0.22)
+            scaled = self._levels_title_pm.scaled(
+                max_w,
+                max_h,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self.levels_title_label.setPixmap(scaled)
+
+        if self._levels_mascot_pm and not self._levels_mascot_pm.isNull():
+            max_w = int(w * 0.32)
+            max_h = int(h * 0.55)
+            scaled = self._levels_mascot_pm.scaled(
+                max_w,
+                max_h,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self.levels_mascot_label.setPixmap(scaled)
+
+    def _make_level_tile_button(self) -> QPushButton:
+        b = QPushButton()
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        b.setFlat(True)
+        b.setStyleSheet("QPushButton { border: none; background: transparent; padding: 0px; }")
+        b.setIconSize(QPixmap(10, 10).size())
+        return b
+
+    def _set_tile_icon(self, btn: QPushButton, img_path: Path | None):
+        TILE_W = 180
+        TILE_H = 120
+
+        btn.setFixedSize(TILE_W, TILE_H)
+
+        if not img_path or not img_path.exists():
+            btn.setIcon(QIcon())
+            btn.setText("")
+            return
+
+        pm = QPixmap(str(img_path))
+        if pm.isNull():
+            btn.setIcon(QIcon())
+            btn.setText("")
+            return
+
+        scale = 0.75
+        target_w = int(TILE_W * scale)
+        target_h = int(TILE_H * scale)
+
+        pm2 = pm.scaled(
+            target_w,
+            target_h,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+
+        canvas = QPixmap(TILE_W, TILE_H)
+        canvas.fill(Qt.GlobalColor.transparent)
+
+        painter = QPainter(canvas)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+
+        x = (TILE_W - pm2.width()) // 2
+        y = (TILE_H - pm2.height()) // 2
+        painter.drawPixmap(x, y, pm2)
+        painter.end()
+
+        btn.setText("")
+        btn.setIcon(QIcon(canvas))
+        btn.setIconSize(canvas.size())
 
     # =========================================================
     # PAGE 1: LEVEL SELECT
@@ -361,43 +549,354 @@ class QuestionsPage(QWidget):
 
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(10)
 
-        tb = self._make_topbar(f"{self._module_title()} – Questions", on_back=self.on_back)
+        tb = self._make_topbar("", on_back=self.on_back)
         layout.addWidget(tb)
 
-        info = QLabel("Choose a level. Locked levels cannot be started.")
-        info.setWordWrap(True)
-        layout.addWidget(info)
+        self.levels_title_label = QLabel()
+        self.levels_title_label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(self.levels_title_label, 0)
 
-        layout.addStretch()
+        body = QHBoxLayout()
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(20)
 
-        self.level_buttons: list[QPushButton] = []
+        left = QWidget()
+        left.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+
+        left_layout = QGridLayout(left)
+        left_layout.setContentsMargins(0, 0, 0, 0)
+        left_layout.setHorizontalSpacing(22)
+        left_layout.setVerticalSpacing(22)
+
+        positions = {
+            1: (0, 0),
+            2: (0, 1),
+            3: (0, 2),
+            4: (1, 0),
+            5: (1, 1),
+            6: (1, 2),
+            7: (2, 0),
+            8: (2, 1),
+            9: (2, 2),
+            10: (2, 3),
+        }
+
+        self.level_buttons = []
+        self._level_btn_by_level = {}
+
         for lvl in range(1, 11):
-            btn = QPushButton(f"Level {lvl}")
-            btn.setMinimumHeight(46)
-            self._apply_soft_shadow(btn, blur=22, y=8, alpha=55)
+            btn = self._make_level_tile_button()
             btn.clicked.connect(lambda _, x=lvl: (self._play_click(), self._safe(self.start_level, x)))
             self.level_buttons.append(btn)
-            layout.addWidget(btn)
+            self._level_btn_by_level[lvl] = btn
 
-        layout.addStretch()
+            r, c = positions[lvl]
+            left_layout.addWidget(btn, r, c, Qt.AlignmentFlag.AlignCenter)
+
+        body.addWidget(left, 0, Qt.AlignmentFlag.AlignLeft)
+
+        self.levels_mascot_label = QLabel()
+        self.levels_mascot_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        body.addWidget(self.levels_mascot_label, 1)
+
+        layout.addLayout(body, 1)
+
+        self._apply_levels_header_images()
         return page
 
     def refresh_level_buttons(self):
         unlocked = set(self.db.get_unlocked_levels(self.module))
-        for lvl, btn in enumerate(self.level_buttons, start=1):
+        if not unlocked:
+            unlocked = {1}
+
+        for lvl in range(1, 11):
+            btn = self._level_btn_by_level.get(lvl)
+            if btn is None:
+                continue
+
             has_questions = bool(self.db.get_questions_for_level(self.module, lvl))
-            if (lvl in unlocked) and has_questions:
-                btn.setEnabled(True)
-                btn.setText(f"Level {lvl} – available")
-            else:
-                btn.setEnabled(False)
-                btn.setText(f"Level {lvl} – {'no questions' if not has_questions else 'locked'}")
+            is_available = (lvl in unlocked) and has_questions
+
+            img_path = self._resolve_level_tile_path(lvl, is_available=is_available)
+            self._set_tile_icon(btn, img_path)
+
+            btn.setEnabled(bool(is_available))
+            btn.setCursor(Qt.CursorShape.PointingHandCursor if is_available else Qt.CursorShape.ArrowCursor)
+
+        self._levels_scaled_key = None
+        self._apply_levels_scaling()
 
     # =========================================================
-    # PAGE 2: QUIZ (SCROLL FIX)
+    # QUIZ STYLES (dynamic scaling)
     # =========================================================
+    def _pill_btn_base_style(self, font_px: int, pad_y: int, pad_x: int, radius: int) -> str:
+        return f"""
+            QPushButton {{
+                border: none;
+                background: rgba(255,255,255,0.92);
+                padding: {pad_y}px {pad_x}px;
+                border-radius: {radius}px;
+                font-size: {font_px}px;
+                font-weight: 800;
+            }}
+            QPushButton:hover {{ background: rgba(255,255,255,0.98); }}
+            QPushButton:disabled {{ background: rgba(255,255,255,0.70); }}
+        """
+
+    def _pill_btn_wrong_style(self, font_px: int, pad_y: int, pad_x: int, radius: int) -> str:
+        return f"""
+            QPushButton {{
+                border: none;
+                background: #B35A55;
+                color: #111;
+                padding: {pad_y}px {pad_x}px;
+                border-radius: {radius}px;
+                font-size: {font_px}px;
+                font-weight: 900;
+            }}
+        """
+
+    def _pill_btn_correct_style(self, font_px: int, pad_y: int, pad_x: int, radius: int) -> str:
+        return f"""
+            QPushButton {{
+                border: none;
+                background: #7BCB8C;
+                color: #111;
+                padding: {pad_y}px {pad_x}px;
+                border-radius: {radius}px;
+                font-size: {font_px}px;
+                font-weight: 900;
+            }}
+        """
+
+    def _build_feedback_card(self) -> QWidget:
+        card = QFrame()
+        card.setObjectName("AnswerFeedbackCard")
+        card.setFrameShape(QFrame.Shape.NoFrame)
+        card.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Maximum)
+
+        card.setStyleSheet("""
+            QFrame#AnswerFeedbackCard {
+                background: #CFEFE6;
+                border-radius: 18px;
+                padding: 0px;
+            }
+        """)
+        self._apply_soft_shadow(card, blur=28, y=10, alpha=55)
+
+        # Keep layout slot ALWAYS (prevent image shift). We toggle opacity.
+        self._fb_opacity = QGraphicsOpacityEffect(card)
+        self._fb_opacity.setOpacity(0.0)
+        card.setGraphicsEffect(self._fb_opacity)  # shadow is applied on parent already via try; opacity effect replaces it
+        # Re-apply shadow safely as child? (Qt allows one effect only; we prefer opacity stability here)
+        # So: emulate shadow using stylesheet softness is fine; but you like shadow, so we keep a mild shadow on the card's parent container.
+        # (No extra parent here) -> We'll accept opacity effect and keep rounded look.
+
+        lay = QVBoxLayout(card)
+        lay.setContentsMargins(16, 14, 16, 14)
+        lay.setSpacing(10)
+
+        # IMPORTANT: force transparent label backgrounds
+        self.feedback_title = QLabel("WRONG")
+        self.feedback_title.setStyleSheet("background: transparent; font-weight: 900;")
+        lay.addWidget(self.feedback_title)
+
+        self.feedback_correct_line = QLabel("")
+        self.feedback_correct_line.setWordWrap(True)
+        self.feedback_correct_line.setStyleSheet("background: transparent; font-weight: 900;")
+        lay.addWidget(self.feedback_correct_line)
+
+        self.feedback_body = QLabel("")
+        self.feedback_body.setWordWrap(True)
+        self.feedback_body.setStyleSheet("background: transparent; font-weight: 700;")
+        lay.addWidget(self.feedback_body)
+
+        # Start hidden (opacity 0)
+        card.setEnabled(False)
+        return card
+
+    def _set_feedback_card(self, ok: bool, correct_text: str, explanation: str):
+        if ok:
+            self.feedback_panel.setStyleSheet("""
+                QFrame#AnswerFeedbackCard {
+                    background: #DFF5E3;
+                    border-radius: 18px;
+                }
+            """)
+            self.feedback_title.setText("✓ CORRECT")
+            self.feedback_correct_line.setText("")
+            self.feedback_body.setText(explanation or "")
+        else:
+            self.feedback_panel.setStyleSheet("""
+                QFrame#AnswerFeedbackCard {
+                    background: #CFEFE6;
+                    border-radius: 18px;
+                }
+            """)
+            self.feedback_title.setText("✗ WRONG")
+            self.feedback_correct_line.setText(f"Correct answer: {correct_text}")
+            self.feedback_body.setText(explanation or "")
+
+        # show without changing layout geometry
+        self.feedback_panel.setEnabled(True)
+        if hasattr(self, "_fb_opacity") and self._fb_opacity:
+            self._fb_opacity.setOpacity(1.0)
+
+    def _hide_feedback_card(self):
+        if hasattr(self, "feedback_panel"):
+            self.feedback_title.setText("")
+            self.feedback_correct_line.setText("")
+            self.feedback_body.setText("")
+            self.feedback_panel.setEnabled(False)
+            if hasattr(self, "_fb_opacity") and self._fb_opacity:
+                self._fb_opacity.setOpacity(0.0)
+
+    def _apply_quiz_scaling(self):
+        """No-scroll responsive scaling for quiz page."""
+        if not hasattr(self, "quiz_main"):
+            return
+        w = max(1, self.width())
+        h = max(1, self.height())
+        key = (w, h)
+        if self._quiz_style_key == key:
+            return
+        self._quiz_style_key = key
+
+        # fonts (slightly more aggressive downscale on small screens to keep full questions visible)
+        title_px = _clamp(int(h * 0.023), 13, 20)
+        q_px = _clamp(int(h * 0.025), 13, 22)
+        opt_px = _clamp(int(h * 0.019), 11, 18)
+        small_px = _clamp(int(h * 0.017), 10, 15)
+
+        # sizes
+        btn_h = _clamp(int(h * 0.058), 34, 54)
+        next_h = _clamp(int(h * 0.070), 42, 58)
+
+        pad_y = _clamp(int(btn_h * 0.22), 8, 12)
+        pad_x = _clamp(int(w * 0.015), 12, 18)
+        radius = _clamp(int(btn_h * 0.45), 14, 24)
+
+        # feedback width (always reserved to keep image centered)
+        fb_w = _clamp(int(w * 0.24), 260, 380)
+        self.feedback_panel.setFixedWidth(fb_w)
+
+        # image frame
+        self._update_image_frame_size()
+
+        # title pill
+        self.quiz_title_pill.setStyleSheet(f"""
+            QLabel {{
+                background: rgba(255,255,255,0.92);
+                border-radius: 16px;
+                padding: 8px 14px;
+                font-size: {title_px}px;
+                font-weight: 900;
+            }}
+        """)
+
+        # progress label
+        self.quiz_progress_label.setStyleSheet(f"font-size: {small_px}px; font-weight: 900;")
+
+        # question label (allow wrapping + expanding)
+        self.question_label.setStyleSheet(f"font-size: {q_px}px; font-weight: 900;")
+
+        # option styles (base)
+        base_css = self._pill_btn_base_style(opt_px, pad_y, pad_x, radius)
+        self._css_base = base_css
+        self._css_wrong = self._pill_btn_wrong_style(opt_px, pad_y, pad_x, radius)
+        self._css_correct = self._pill_btn_correct_style(opt_px, pad_y, pad_x, radius)
+
+        for b in self.option_buttons:
+            b.setMinimumHeight(btn_h)
+            if b.isEnabled():
+                b.setStyleSheet(base_css)
+
+        self.true_btn.setMinimumHeight(btn_h)
+        self.false_btn.setMinimumHeight(btn_h)
+        if self.true_btn.isEnabled():
+            self.true_btn.setStyleSheet(base_css)
+        if self.false_btn.isEnabled():
+            self.false_btn.setStyleSheet(base_css)
+
+        self.fill_input.setMinimumHeight(_clamp(int(btn_h * 0.85), 30, 46))
+        self.fill_submit.setMinimumHeight(btn_h)
+        if self.fill_submit.isEnabled():
+            self.fill_submit.setStyleSheet(base_css)
+
+        for b in self.bank_buttons:
+            b.setMinimumHeight(btn_h)
+            if b.isEnabled():
+                b.setStyleSheet(base_css)
+
+        # NEXT button (if image button -> scaling handled by icon pixmap; else style)
+        if isinstance(self.next_btn, QPushButton):
+            self.next_btn.setMinimumHeight(next_h)
+            self.next_btn.setStyleSheet(f"""
+                QPushButton {{
+                    border: none;
+                    background: #8ED8A2;
+                    border-radius: {_clamp(int(next_h * 0.42), 18, 26)}px;
+                    padding: 12px 18px;
+                    font-size: {_clamp(int(h * 0.022), 13, 20)}px;
+                    font-weight: 900;
+                }}
+                QPushButton:disabled {{
+                    background: rgba(255,255,255,0.60);
+                }}
+            """)
+
+        # feedback texts
+        self.feedback_title.setStyleSheet(
+            f"background: transparent; font-size: {_clamp(int(h*0.022), 13, 20)}px; font-weight: 900;"
+        )
+        self.feedback_correct_line.setStyleSheet(
+            f"background: transparent; font-size: {_clamp(int(h*0.018), 11, 16)}px; font-weight: 900;"
+        )
+        self.feedback_body.setStyleSheet(
+            f"background: transparent; font-size: {_clamp(int(h*0.017), 10, 15)}px; font-weight: 700;"
+        )
+
+        # recalc mascot
+        self._apply_quiz_left_scaling()
+
+        # re-apply pixmap scaling
+        if self.question_image.isVisible():
+            self._apply_scaled_pixmap()
+
+    # =========================================================
+    # PAGE 2: QUIZ (NO SCROLL, stable-centered image)
+    # =========================================================
+    def _guess_next_button_path(self) -> Path | None:
+        folder = self._assets_dir() / "questions_page"
+        candidates = [
+            folder / "questions_next_button.png",
+            folder / "next_button.png",
+            folder / "questions_next.png",
+        ]
+        for p in candidates:
+            if p.exists():
+                return p
+        return None
+
+    def _make_next_button_widget(self) -> QWidget:
+        p = self._guess_next_button_path()
+        if ImageButton is not None and p is not None and p.exists():
+            btn = ImageButton(str(p))
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setEnabled(False)
+            btn.clicked.connect(lambda: (self._play_click(), self._safe(self.next_question)))
+            return btn
+
+        # fallback
+        btn2 = QPushButton("NEXT")
+        btn2.setEnabled(False)
+        btn2.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._apply_soft_shadow(btn2, blur=24, y=9, alpha=55)
+        btn2.clicked.connect(lambda: (self._play_click(), self._safe(self.next_question)))
+        return btn2
+
     def _build_quiz_page(self) -> QWidget:
         page = QWidget()
         page.setObjectName(f"QuestionsRoot_{self.module}")
@@ -405,14 +904,21 @@ class QuestionsPage(QWidget):
 
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(10)
 
-        tb = self._make_topbar(f"{self._module_title()} – Quiz", on_back=self.back_to_levels)
+        tb = self._make_topbar("", on_back=self.back_to_levels)
         layout.addWidget(tb)
 
-        # Progress row
+        self.quiz_title_pill = QLabel(f"{self._module_title()} - Level -1 Questions")
+        self.quiz_title_pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.quiz_title_pill.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        layout.addWidget(self.quiz_title_pill, 0, Qt.AlignmentFlag.AlignHCenter)
+
         prog_row = QHBoxLayout()
-        self.quiz_progress_label = QLabel("Question 0/0")
+        prog_row.setContentsMargins(0, 0, 0, 0)
+        prog_row.setSpacing(12)
+
+        self.quiz_progress_label = QLabel("Questions 0/0")
         prog_row.addWidget(self.quiz_progress_label, 0, Qt.AlignmentFlag.AlignLeft)
 
         self.quiz_progress_bar = QProgressBar()
@@ -420,127 +926,151 @@ class QuestionsPage(QWidget):
         self.quiz_progress_bar.setValue(0)
         self.quiz_progress_bar.setTextVisible(False)
         self.quiz_progress_bar.setFixedHeight(14)
+        self.quiz_progress_bar.setStyleSheet("""
+            QProgressBar { background: rgba(255,255,255,0.75); border-radius: 7px; }
+            QProgressBar::chunk { background: #E56B4A; border-radius: 7px; }
+        """)
         prog_row.addWidget(self.quiz_progress_bar, 1)
-
         layout.addLayout(prog_row)
 
-        # SCROLL AREA (fix overflow)
-        self.quiz_scroll = QScrollArea()
-        self.quiz_scroll.setWidgetResizable(True)
-        self.quiz_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.quiz_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        # MAIN CONTENT (no scroll)
+        self.quiz_main = QWidget()
+        self.quiz_main.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-        self.quiz_scroll_content = QWidget()
-        self.quiz_scroll_content.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
-        self.quiz_scroll.setWidget(self.quiz_scroll_content)
+        main = QVBoxLayout(self.quiz_main)
+        main.setContentsMargins(0, 0, 0, 0)
+        main.setSpacing(14)
 
-        scroll_layout = QVBoxLayout(self.quiz_scroll_content)
-        scroll_layout.setContentsMargins(0, 0, 0, 0)
-        scroll_layout.setSpacing(12)
+        # TOP ROW: Mascot | spacer | Image | spacer | Feedback (slot always reserved)
+        top_row = QHBoxLayout()
+        top_row.setContentsMargins(0, 0, 0, 0)
+        top_row.setSpacing(16)
 
-        # Card
-        self.quiz_card = QWidget()
-        self.quiz_card.setProperty("class", "Card")
-        self._apply_soft_shadow(self.quiz_card, blur=34, y=12, alpha=55)
+        self.quiz_left_mascot = QLabel()
+        self.quiz_left_mascot.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        self.quiz_left_mascot.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        top_row.addWidget(self.quiz_left_mascot, 0)
 
-        card_layout = QVBoxLayout(self.quiz_card)
-        card_layout.setContentsMargins(22, 20, 22, 20)
-        card_layout.setSpacing(12)
+        top_row.addStretch(1)
 
         self.question_image = QLabel()
         self.question_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.question_image.setMinimumHeight(220)
+        self.question_image.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.question_image.setMinimumSize(220, 170)
         self.question_image.hide()
-        card_layout.addWidget(self.question_image)
+        top_row.addWidget(self.question_image, 0, Qt.AlignmentFlag.AlignCenter)
+
+        top_row.addStretch(1)
+
+        self.feedback_panel = self._build_feedback_card()
+        top_row.addWidget(self.feedback_panel, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
+
+        main.addLayout(top_row)
 
         self.question_label = QLabel("")
         self.question_label.setWordWrap(True)
-        self.question_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
-        self.question_label.setStyleSheet("font-size: 18px; font-weight: 800;")
-        card_layout.addWidget(self.question_label)
+        self.question_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        # THIS FIXES “missing questions” (label can expand instead of getting squeezed)
+        self.question_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        main.addWidget(self.question_label, 1)
 
-        # MCQ options
-        self.options_layout = QVBoxLayout()
+        # OPTIONS GRID
+        self.options_grid = QGridLayout()
+        self.options_grid.setContentsMargins(0, 0, 0, 0)
+        self.options_grid.setHorizontalSpacing(18)
+        self.options_grid.setVerticalSpacing(12)
+
         self.option_buttons: list[QPushButton] = []
-        for _ in range(4):
+        for i in range(4):
             btn = QPushButton("")
             btn.setVisible(False)
-            btn.setMinimumHeight(46)
             btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            self._apply_soft_shadow(btn, blur=18, y=7, alpha=50)
+            self._apply_soft_shadow(btn, blur=18, y=7, alpha=45)
             btn.clicked.connect(lambda _, b=btn: self._safe(self.handle_option_click, b))
             self.option_buttons.append(btn)
-            self.options_layout.addWidget(btn)
-        card_layout.addLayout(self.options_layout)
 
-        # TF options
+            r, c = (0, i) if i < 2 else (1, i - 2)
+            self.options_grid.addWidget(btn, r, c)
+
+        main.addLayout(self.options_grid)
+
+        # TF
         self.tf_layout = QHBoxLayout()
+        self.tf_layout.setSpacing(18)
         self.true_btn = QPushButton("True")
         self.false_btn = QPushButton("False")
         for b in (self.true_btn, self.false_btn):
             b.setVisible(False)
-            b.setMinimumHeight(46)
             b.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._apply_soft_shadow(self.true_btn, blur=18, y=7, alpha=50)
-        self._apply_soft_shadow(self.false_btn, blur=18, y=7, alpha=50)
+            self._apply_soft_shadow(b, blur=18, y=7, alpha=45)
         self.true_btn.clicked.connect(lambda: self._safe(self.handle_tf_click, "T"))
         self.false_btn.clicked.connect(lambda: self._safe(self.handle_tf_click, "F"))
         self.tf_layout.addWidget(self.true_btn)
         self.tf_layout.addWidget(self.false_btn)
-        card_layout.addLayout(self.tf_layout)
+        main.addLayout(self.tf_layout)
 
         # Fill blank
         self.fill_input = QLineEdit()
         self.fill_input.setPlaceholderText("Type the missing word.")
-        self.fill_submit = QPushButton("Submit")
-        self._apply_soft_shadow(self.fill_submit, blur=20, y=8, alpha=55)
-        self.fill_submit.clicked.connect(lambda: (self._play_click(), self._safe(self.handle_fill_submit)))
         self.fill_input.setVisible(False)
+
+        self.fill_submit = QPushButton("Submit")
         self.fill_submit.setVisible(False)
-        card_layout.addWidget(self.fill_input)
-        card_layout.addWidget(self.fill_submit)
+        self._apply_soft_shadow(self.fill_submit, blur=20, y=8, alpha=50)
+        self.fill_submit.clicked.connect(lambda: (self._play_click(), self._safe(self.handle_fill_submit)))
+
+        main.addWidget(self.fill_input)
+        main.addWidget(self.fill_submit, 0, Qt.AlignmentFlag.AlignLeft)
 
         # Word bank
         self.bank_grid = QGridLayout()
+        self.bank_grid.setContentsMargins(0, 0, 0, 0)
+        self.bank_grid.setHorizontalSpacing(12)
+        self.bank_grid.setVerticalSpacing(12)
         self.bank_buttons: list[QPushButton] = []
         for i in range(6):
             b = QPushButton("")
             b.setVisible(False)
-            b.setMinimumHeight(46)
             b.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            self._apply_soft_shadow(b, blur=18, y=7, alpha=50)
+            self._apply_soft_shadow(b, blur=18, y=7, alpha=45)
             b.clicked.connect(lambda _, bb=b: self._safe(self.handle_bank_click, bb))
             self.bank_buttons.append(b)
             self.bank_grid.addWidget(b, i // 3, i % 3)
-        card_layout.addLayout(self.bank_grid)
+        main.addLayout(self.bank_grid)
 
-        self.feedback_label = QLabel("")
-        self.feedback_label.setWordWrap(True)
-        self.feedback_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
-        card_layout.addWidget(self.feedback_label)
+        layout.addWidget(self.quiz_main, 1)
 
-        scroll_layout.addWidget(self.quiz_card)
-        scroll_layout.addStretch()
+        # Bottom NEXT
+        bottom = QHBoxLayout()
+        bottom.addStretch()
 
-        # Add scroll area to page
-        layout.addWidget(self.quiz_scroll, 1)
+        self.next_btn = self._make_next_button_widget()
+        bottom.addWidget(self.next_btn)
 
-        # CONTROLS OUTSIDE SCROLL (always visible)
-        controls = QHBoxLayout()
-        self.next_btn = QPushButton("Next")
-        self._apply_soft_shadow(self.next_btn, blur=22, y=8, alpha=55)
-        self.next_btn.setEnabled(False)
-        self.next_btn.setMinimumHeight(52)
-        self.next_btn.clicked.connect(lambda: (self._play_click(), self._safe(self.next_question)))
-        controls.addStretch()
-        controls.addWidget(self.next_btn)
-        layout.addLayout(controls)
+        layout.addLayout(bottom)
 
+        self._apply_quiz_left_mascot()
+
+        # initial scaling
+        self._apply_quiz_scaling()
         return page
 
     # =========================================================
-    # PAGE 3: FINISH
+    # PAGE 3: FINISH (improved)
     # =========================================================
+    def _finish_btn_style(self, bg: str, font_px: int) -> str:
+        return f"""
+            QPushButton {{
+                border: none;
+                background: {bg};
+                border-radius: 18px;
+                padding: 12px 16px;
+                font-size: {font_px}px;
+                font-weight: 900;
+            }}
+            QPushButton:disabled {{ background: rgba(255,255,255,0.60); }}
+        """
+
     def _build_finish_page(self) -> QWidget:
         page = QWidget()
         page.setObjectName(f"QuestionsRoot_{self.module}")
@@ -548,65 +1078,101 @@ class QuestionsPage(QWidget):
 
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(16)
 
         tb = self._make_topbar(f"{self._module_title()} – Result", on_back=self.back_to_levels)
         layout.addWidget(tb)
 
-        self.finish_card = QWidget()
-        self.finish_card.setProperty("class", "Card")
+        self.finish_card = QFrame()
+        self.finish_card.setObjectName("FinishCard")
+        self.finish_card.setStyleSheet("""
+            QFrame#FinishCard {
+                background: rgba(255,255,255,0.85);
+                border-radius: 22px;
+            }
+        """)
         self._apply_soft_shadow(self.finish_card, blur=34, y=12, alpha=55)
 
         c = QVBoxLayout(self.finish_card)
-        c.setContentsMargins(22, 20, 22, 20)
-        c.setSpacing(10)
+        c.setContentsMargins(28, 26, 28, 26)
+        c.setSpacing(12)
 
         self.finish_title = QLabel("Finished")
         self.finish_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.finish_title.setStyleSheet("font-size: 22px; font-weight: 900;")
+        self.finish_title.setStyleSheet("background: transparent; font-size: 24px; font-weight: 900;")
         c.addWidget(self.finish_title)
 
         self.finish_score = QLabel("Score: 0 / 0")
         self.finish_score.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.finish_score.setStyleSheet("background: transparent; font-size: 18px; font-weight: 900;")
         c.addWidget(self.finish_score)
 
         self.finish_percent = QLabel("Success: 0%")
         self.finish_percent.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.finish_percent.setStyleSheet("background: transparent; font-size: 16px; font-weight: 900;")
         c.addWidget(self.finish_percent)
 
         self.finish_bar = QProgressBar()
         self.finish_bar.setRange(0, 100)
         self.finish_bar.setValue(0)
         self.finish_bar.setTextVisible(False)
-        self.finish_bar.setFixedHeight(14)
+        self.finish_bar.setFixedHeight(18)
+        self.finish_bar.setStyleSheet("""
+            QProgressBar { background: rgba(255,255,255,0.70); border-radius: 9px; }
+            QProgressBar::chunk { background: #E56B4A; border-radius: 9px; }
+        """)
         c.addWidget(self.finish_bar)
 
-        layout.addWidget(self.finish_card)
+        layout.addWidget(self.finish_card, 0, Qt.AlignmentFlag.AlignHCenter)
 
+        # Buttons
         row = QHBoxLayout()
-        self.retry_btn = QPushButton("Retry")
-        self.retry_btn.setMinimumHeight(46)
-        self._apply_soft_shadow(self.retry_btn, blur=22, y=8, alpha=55)
-        self.retry_btn.clicked.connect(lambda: (self._play_click(), self._safe(self.retry_level)))
+        row.setSpacing(14)
 
+        self.retry_btn = QPushButton("Retry")
         self.back_finish_btn = QPushButton("Back to Levels")
-        self.back_finish_btn.setMinimumHeight(46)
-        self._apply_soft_shadow(self.back_finish_btn, blur=22, y=8, alpha=55)
+        self.next_level_btn = QPushButton("Next Level")
+
+        for b in (self.retry_btn, self.back_finish_btn, self.next_level_btn):
+            b.setMinimumHeight(52)
+            self._apply_soft_shadow(b, blur=22, y=8, alpha=55)
+
+        self.retry_btn.clicked.connect(lambda: (self._play_click(), self._safe(self.retry_level)))
         self.back_finish_btn.clicked.connect(lambda: (self._play_click(), self._safe(self.back_to_levels)))
+        self.next_level_btn.clicked.connect(lambda: (self._play_click(), self._safe(self.start_next_level)))
+
+        self.retry_btn.setStyleSheet(self._finish_btn_style("#F6D46B", 16))
+        self.back_finish_btn.setStyleSheet(self._finish_btn_style("rgba(255,255,255,0.92)", 16))
+        self.next_level_btn.setStyleSheet(self._finish_btn_style("#8ED8A2", 16))
+        self.next_level_btn.setEnabled(False)
+        self.next_level_btn.setVisible(False)  # IMPORTANT: hidden unless passed
 
         row.addWidget(self.retry_btn)
         row.addWidget(self.back_finish_btn)
+        row.addWidget(self.next_level_btn)
+
         layout.addLayout(row)
-
-        self.next_level_btn = QPushButton("Next Level")
-        self.next_level_btn.setMinimumHeight(48)
-        self._apply_soft_shadow(self.next_level_btn, blur=24, y=9, alpha=60)
-        self.next_level_btn.setEnabled(False)
-        self.next_level_btn.clicked.connect(lambda: (self._play_click(), self._safe(self.start_next_level)))
-        layout.addWidget(self.next_level_btn)
-
-        layout.addStretch()
+        layout.addStretch(1)
         return page
+
+    def _apply_finish_scaling(self):
+        w = max(1, self.width())
+        h = max(1, self.height())
+        key = (w, h)
+        if self._finish_style_key == key:
+            return
+        self._finish_style_key = key
+
+        card_w = _clamp(int(w * 0.60), 520, 860)
+        self.finish_card.setFixedWidth(card_w)
+
+        title_px = _clamp(int(h * 0.040), 22, 38)
+        score_px = _clamp(int(h * 0.026), 16, 24)
+        pct_px = _clamp(int(h * 0.022), 14, 20)
+
+        self.finish_title.setStyleSheet(f"background: transparent; font-size: {title_px}px; font-weight: 900;")
+        self.finish_score.setStyleSheet(f"background: transparent; font-size: {score_px}px; font-weight: 900;")
+        self.finish_percent.setStyleSheet(f"background: transparent; font-size: {pct_px}px; font-weight: 900;")
 
     # =========================================================
     # FLOW
@@ -631,6 +1197,25 @@ class QuestionsPage(QWidget):
         self._update_quiz_progress_ui()
         self.show_question()
 
+        self._apply_quiz_scaling()
+
+    def _reset_option_styles(self):
+        base = getattr(self, "_css_base", self._pill_btn_base_style(16, 12, 16, 18))
+
+        for b in getattr(self, "option_buttons", []):
+            b.setStyleSheet(base)
+
+        if hasattr(self, "true_btn"):
+            self.true_btn.setStyleSheet(base)
+        if hasattr(self, "false_btn"):
+            self.false_btn.setStyleSheet(base)
+
+        for b in getattr(self, "bank_buttons", []):
+            b.setStyleSheet(base)
+
+        if hasattr(self, "fill_submit"):
+            self.fill_submit.setStyleSheet(base)
+
     def hide_all_inputs(self):
         for b in self.option_buttons:
             b.setVisible(False)
@@ -654,16 +1239,19 @@ class QuestionsPage(QWidget):
             b.setEnabled(True)
             b.setText("")
 
-    def _scroll_to_top(self):
+        self._reset_option_styles()
+
+    def _set_next_enabled(self, enabled: bool):
+        # Supports both QPushButton and ImageButton
         try:
-            self.quiz_scroll.verticalScrollBar().setValue(0)
+            self.next_btn.setEnabled(bool(enabled))
         except Exception:
             pass
 
     def show_question(self):
-        self.feedback_label.setText("")
-        self.next_btn.setEnabled(False)
+        self._set_next_enabled(False)
         self.hide_all_inputs()
+        self._hide_feedback_card()
 
         if self.current_index >= len(self.questions):
             self.finish_quiz()
@@ -674,13 +1262,14 @@ class QuestionsPage(QWidget):
         qtype = self._normalize_qtype(self.current_question.get("question_type") or "")
 
         self._update_question_image()
+        self._apply_quiz_scaling()
 
         if qtype == "tf":
             statement = self.current_question.get("statement") or ""
             self.question_label.setText(statement)
             self.true_btn.setVisible(True)
             self.false_btn.setVisible(True)
-            self._scroll_to_top()
+            self._apply_quiz_scaling()
             return
 
         if qtype == "fill_blank":
@@ -689,7 +1278,7 @@ class QuestionsPage(QWidget):
             self.fill_input.setVisible(True)
             self.fill_submit.setVisible(True)
             self.fill_input.setFocus()
-            self._scroll_to_top()
+            self._apply_quiz_scaling()
             return
 
         if qtype == "word_bank_gap":
@@ -702,7 +1291,7 @@ class QuestionsPage(QWidget):
             for i in range(6):
                 self.bank_buttons[i].setText(words[i])
                 self.bank_buttons[i].setVisible(True)
-            self._scroll_to_top()
+            self._apply_quiz_scaling()
             return
 
         if qtype == "dialogue_mcq":
@@ -710,19 +1299,19 @@ class QuestionsPage(QWidget):
             q = self.current_question.get("question") or ""
             self.question_label.setText(f"{dialogue}\n\n{q}")
             self._show_mcq_options()
-            self._scroll_to_top()
+            self._apply_quiz_scaling()
             return
 
         if qtype == "mcq":
             q = self.current_question.get("question") or ""
             self.question_label.setText(q)
             self._show_mcq_options()
-            self._scroll_to_top()
+            self._apply_quiz_scaling()
             return
 
         self.question_label.setText("⚠️ Unsupported question type. Click Next to continue.")
-        self.next_btn.setEnabled(True)
-        self._scroll_to_top()
+        self._set_next_enabled(True)
+        self._apply_quiz_scaling()
 
     def _show_mcq_options(self):
         options = [
@@ -738,12 +1327,14 @@ class QuestionsPage(QWidget):
             btn.setVisible(True)
             btn.setEnabled(True)
 
+        self._reset_option_styles()
+
     def _after_answer(self):
         is_last = (self.current_index == len(self.questions) - 1)
         if is_last:
             QTimer.singleShot(300, lambda: self._safe(self.finish_quiz))
         else:
-            self.next_btn.setEnabled(True)
+            self._set_next_enabled(True)
 
     def handle_option_click(self, btn: QPushButton):
         chosen_key = btn.property("opt_key")
@@ -762,10 +1353,12 @@ class QuestionsPage(QWidget):
         if chosen_key == correct_key:
             self.score += 1
             self._play_correct()
-            self.feedback_label.setText(f"✅ Correct!\n\n{explanation}")
+            btn.setStyleSheet(self._css_correct)
+            self._set_feedback_card(True, correct_text=correct_text, explanation=explanation)
         else:
             self._play_fail()
-            self.feedback_label.setText(f"❌ Wrong.\nCorrect answer: {correct_text}\n\n{explanation}")
+            btn.setStyleSheet(self._css_wrong)
+            self._set_feedback_card(False, correct_text=correct_text, explanation=explanation)
 
         self._after_answer()
 
@@ -776,13 +1369,17 @@ class QuestionsPage(QWidget):
         self.true_btn.setEnabled(False)
         self.false_btn.setEnabled(False)
 
+        target_btn = self.true_btn if chosen == "T" else self.false_btn
+
         if chosen == correct:
             self.score += 1
             self._play_correct()
-            self.feedback_label.setText(f"✅ Correct!\n\n{explanation}")
+            target_btn.setStyleSheet(self._css_correct)
+            self._set_feedback_card(True, correct_text=correct, explanation=explanation)
         else:
             self._play_fail()
-            self.feedback_label.setText(f"❌ Wrong.\nCorrect answer: {correct}\n\n{explanation}")
+            target_btn.setStyleSheet(self._css_wrong)
+            self._set_feedback_card(False, correct_text=correct, explanation=explanation)
 
         self._after_answer()
 
@@ -797,10 +1394,10 @@ class QuestionsPage(QWidget):
         if user == correct:
             self.score += 1
             self._play_correct()
-            self.feedback_label.setText(f"✅ Correct!\n\n{explanation}")
+            self._set_feedback_card(True, correct_text=correct, explanation=explanation)
         else:
             self._play_fail()
-            self.feedback_label.setText(f"❌ Wrong.\nCorrect answer: {correct}\n\n{explanation}")
+            self._set_feedback_card(False, correct_text=correct, explanation=explanation)
 
         self._after_answer()
 
@@ -815,10 +1412,12 @@ class QuestionsPage(QWidget):
         if chosen == correct:
             self.score += 1
             self._play_correct()
-            self.feedback_label.setText(f"✅ Correct!\n\n{explanation}")
+            btn.setStyleSheet(self._css_correct)
+            self._set_feedback_card(True, correct_text=correct, explanation=explanation)
         else:
             self._play_fail()
-            self.feedback_label.setText(f"❌ Wrong.\nCorrect answer: {correct}\n\n{explanation}")
+            btn.setStyleSheet(self._css_wrong)
+            self._set_feedback_card(False, correct_text=correct, explanation=explanation)
 
         self._after_answer()
 
@@ -856,19 +1455,35 @@ class QuestionsPage(QWidget):
         self.finish_percent.setText(f"Success: {pct}%")
         self.finish_bar.setValue(pct)
 
+        if passed:
+            self.finish_bar.setStyleSheet("""
+                QProgressBar { background: rgba(255,255,255,0.70); border-radius: 9px; }
+                QProgressBar::chunk { background: #7BCB8C; border-radius: 9px; }
+            """)
+        else:
+            self.finish_bar.setStyleSheet("""
+                QProgressBar { background: rgba(255,255,255,0.70); border-radius: 9px; }
+                QProgressBar::chunk { background: #B35A55; border-radius: 9px; }
+            """)
+
         next_level = (self.selected_level or 0) + 1
-        if next_level <= 10:
+        show_next = False
+        enabled_next = False
+        if passed and next_level <= 10:
             unlocked = set(self.db.get_unlocked_levels(self.module))
             has_questions = bool(self.db.get_questions_for_level(self.module, next_level))
-            self.next_level_btn.setEnabled(bool(passed and (next_level in unlocked) and has_questions))
-        else:
-            self.next_level_btn.setEnabled(False)
+            enabled_next = bool((next_level in unlocked) and has_questions)
+            show_next = True
+
+        self.next_level_btn.setVisible(bool(show_next))
+        self.next_level_btn.setEnabled(bool(enabled_next))
 
         self.refresh_level_buttons()
         if callable(self.on_progress_changed):
             self.on_progress_changed()
 
         self.stack.setCurrentWidget(self.finish_page)
+        self._apply_finish_scaling()
 
     def retry_level(self):
         if self.selected_level is None:
@@ -886,3 +1501,27 @@ class QuestionsPage(QWidget):
     def back_to_levels(self):
         self.refresh_level_buttons()
         self.stack.setCurrentWidget(self.level_select_page)
+        self._levels_scaled_key = None
+        self._apply_levels_scaling()
+
+    def _debounced_image_resize_update(self):
+        self._img_resize_pending = False
+
+        if self.stack.currentWidget() == self.quiz_page:
+            self._apply_quiz_scaling()
+            if self.question_image.isVisible() and self._current_pixmap and not self._current_pixmap.isNull():
+                self._update_image_frame_size()
+                self._apply_scaled_pixmap()
+            self._apply_quiz_left_scaling()
+
+        if self.stack.currentWidget() == self.level_select_page:
+            self._apply_levels_scaling()
+
+        if self.stack.currentWidget() == self.finish_page:
+            self._apply_finish_scaling()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not self._img_resize_pending:
+            self._img_resize_pending = True
+            QTimer.singleShot(0, self._debounced_image_resize_update)

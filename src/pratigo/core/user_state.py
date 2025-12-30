@@ -57,9 +57,9 @@ def load_avatar_path() -> Optional[str]:
         if path_file.exists():
             raw = path_file.read_text(encoding="utf-8").strip()
             if raw:
-                p = Path(raw)
-                if p.exists():
-                    return str(p)
+                resolved = _resolve_avatar_path(raw)
+                if resolved:
+                    return resolved
     except Exception:
         return None
     return None
@@ -69,7 +69,8 @@ def save_avatar_path(path: str) -> None:
     """Persist the selected avatar path to disk."""
     try:
         ensure_user_state_dir()
-        paths.user_avatar_path_file().write_text(str(path), encoding="utf-8")
+        raw = _serialize_avatar_path(path)
+        paths.user_avatar_path_file().write_text(raw, encoding="utf-8")
     except Exception:
         return None
 
@@ -100,13 +101,12 @@ def _mark_fresh_install() -> None:
 
 def _reset_avatar_to_default() -> None:
     try:
-        ensure_user_state_dir()
         default_path = paths.assets_dir() / "avatars" / DEFAULT_AVATAR_FILENAME
-        avatar_file = paths.user_avatar_path_file()
         if default_path.exists():
-            avatar_file.write_text(str(default_path), encoding="utf-8")
+            save_avatar_path(str(default_path))
         else:
             try:
+                avatar_file = paths.user_avatar_path_file()
                 if avatar_file.exists():
                     avatar_file.unlink()
             except Exception:
@@ -121,6 +121,60 @@ def _overwrite_user_db(src: Path, dst: Path) -> None:
         return
     except Exception:
         pass
+
+
+def _serialize_avatar_path(path: str) -> str:
+    try:
+        p = Path(path)
+    except Exception:
+        return str(path)
+
+    try:
+        avatars_dir = (paths.assets_dir() / "avatars").resolve()
+        p_resolved = p.resolve()
+        p_resolved.relative_to(avatars_dir)
+        return p_resolved.name
+    except Exception:
+        return str(p)
+
+
+def _resolve_avatar_path(raw: str) -> Optional[str]:
+    raw = raw.strip()
+    if not raw:
+        return None
+
+    p = Path(raw)
+    if p.exists():
+        return str(p)
+
+    candidate = _avatar_path_from_name(raw)
+    if candidate:
+        return str(candidate)
+
+    if p.name and p.name != raw:
+        candidate = _avatar_path_from_name(p.name)
+        if candidate:
+            return str(candidate)
+
+    return None
+
+
+def _avatar_path_from_name(name: str) -> Optional[Path]:
+    if not name:
+        return None
+
+    avatars_dir = paths.assets_dir() / "avatars"
+
+    if "." in name:
+        candidate = avatars_dir / name
+        return candidate if candidate.exists() else None
+
+    for ext in ("jpeg", "jpg", "png", "webp"):
+        candidate = avatars_dir / f"{name}.{ext}"
+        if candidate.exists():
+            return candidate
+
+    return None
 
     try:
         dst.parent.mkdir(parents=True, exist_ok=True)

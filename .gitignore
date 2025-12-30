@@ -209,3 +209,7 @@ __marimo__/
 # Local SQLite database
 src/pratigo/database/pratigo.db
 
+/dist/
+/build/
+Pratigo.spec
+Pratigo.exe

@@ -1,157 +1,167 @@
-# Pratigo
-**Practical English for real situations.**
+# Pratigo  
+**Practical English for Real-Life Professional Situations**
 
-Pratigo is a desktop-based language learning assistant that helps users communicate in real-life situations with specific professionals such as **doctors, mechanics, and lawyers**.  
-Instead of teaching generic grammar rules, Pratigo focuses on **practical phrases, profession-specific vocabulary, and real dialogue scenarios**, supported by **visual memory** and **gamification** techniques.
+Pratigo is a **desktop-based language learning application** designed to help users communicate effectively in **real-life professional situations**, particularly when interacting with **doctors, lawyers, and technical service professionals**.
 
----
-
-## 🎯 Project Goal
-
-To develop a **desktop learning assistant** that enables users to:
-
-- Explain their problems in everyday situations involving:
-  - Health (Doctor / Hospital)
-  - Auto (Mechanic / Technical service)
-  - Law (Lawyer / Court)
-- Understand technical terms and phrases used by professionals.
-- Learn using:
-  - Visual interactive dictionaries
-  - Scenario-based dialogues
-  - Short clips from movies/TV series (e.g. medical or legal shows)
-  - Gamified exercises (points, levels, streaks)
-
-The main focus is **practical communication**, not traditional grammar teaching.
+Rather than teaching traditional grammar rules, Pratigo focuses on **practical vocabulary, profession-specific phrases, and contextual understanding**, supported by **visual learning**, **gamification**, and **scenario-based interaction**.
 
 ---
 
-## ✅ In Scope (What the project WILL include)
+## 🎯 Project Objective
 
-- **Platform**
-  - Desktop application for **Windows** (optionally macOS later).
-  - Implemented in **Python** with **PyQt5/PyQt6 or PySide6** for the GUI.
+The main objective of Pratigo is to enable users to:
 
-- **Core Modules (Initial version)**
-  - `Health` – medical vocabulary & hospital scenarios.
-  - `Auto` – car repair & mechanic scenarios.
-  - `Law` – legal & courtroom scenarios.
+- Clearly explain their problems in everyday professional situations such as:
+  - Medical environments (doctor, hospital, emergency cases)
+  - Technical services (mechanic, car repair, maintenance)
+  - Legal contexts (lawyer, court, legal procedures)
+- Understand commonly used professional terminology and expressions
+- Learn through:
+  - Interactive and visual content
+  - Context-aware quiz systems
+  - Gamified progress and level mechanics
 
-- **Visual Interactive Dictionary**
-  - Clickable human body diagrams (e.g. click on the stomach to see “stomach ache”, “nausea”, etc.).
-  - Car engine / vehicle diagrams with parts labeled (spark plug, tire, brake pads, etc.).
-  - Courtroom layout visuals (judge, defendant, plaintiff, etc.).
-
-- **Gamification**
-  - Points and level system.
-  - Progress bar / XP.
-  - Daily streaks to motivate consistent learning.
-
-- **Exercise Types**
-  - Fill-in-the-blank questions.
-  - Word–image matching.
-  - Scenario-based dialogue choices (like RPG dialogue options).
-  - Short clip / GIF based questions (e.g. “What does this line mean?”).
-
-- **User Profile & Local Storage**
-  - Local database using **SQLite**.
-  - Saves:
-    - User progress
-    - Unlocked levels/modules
-    - Scores and streaks
+The project prioritizes **practical communication skills** over theoretical language instruction.
 
 ---
 
-## 🚫 Out of Scope (What the project will NOT include – for now)
+## 🚀 Current Project Status
 
-To keep the project focused and realistic for a bachelor thesis, the following features are **out of scope**:
+✅ **Project finalized and fully functional**  
+✅ **All core modules implemented**  
+✅ **UI/UX design finalized**  
+✅ **Legacy code removed, architecture cleaned**  
+✅ **Windows executable (.exe) successfully built and tested**
 
-- **Mobile applications**
-  - No native Android or iOS app in this phase.
-
-- **General English teaching**
-  - No traditional grammar lessons (e.g. *“What is Present Perfect Tense?”*).
-  - Focus is on **situation-specific phrases and vocabulary**.
-
-- **Real human tutor / live chat**
-  - No live teacher interaction or real-time chat with humans.
-
-- **Advanced speech recognition**
-  - No AI-based pronunciation evaluation.
-  - (Simple audio playback/recording may be added later, but not full analysis.)
+Pratigo is no longer a prototype; it is a **ready-to-run desktop application** that can be executed **without requiring Python or an IDE**.
 
 ---
 
-## 🌟 Key Features & Ideas
+## 🧩 Core Modules
 
-### 1. Visual Interactive Dictionary
-- Body, car, and courtroom diagrams.
-- Hover / click on an element → show word, pronunciation hint, example sentence.
+Pratigo is built on a **shared and unified architecture**, ensuring consistency across all modules:
 
-### 2. Scenario Mode (Simulation)
-- User selects a mission, e.g.:  
-  *“Your car is making a strange noise. Talk to the mechanic and explain the problem.”*
-- The app acts like an NPC (non-player character) in an RPG:
-  - Shows dialogue options (3 choices).
-  - Wrong choices lead to misunderstandings or wrong actions.
-  - Correct choices progress the scenario and reward points.
+- **Medical Module**
+  - Health-related vocabulary
+  - Hospital and doctor–patient scenarios
+- **Law Module**
+  - Legal terminology
+  - Courtroom and lawyer interaction scenarios
+- **Technical Services Module**
+  - Vehicle parts and repair terminology
+  - Mechanic–customer communication scenarios
 
-### 3. Panic Button / Cheat Sheet
-- An “Emergency Mode” that immediately shows ready-made survival phrases, e.g.:
-  - “I have a sharp pain here.”
-  - “I am allergic to penicillin.”
-- Designed for real-life quick help situations.
-
-### 4. Media Integration (Movies & TV Series)
-- Short clips or GIFs from medical/legal/technical scenes.
-- User watches a line such as:
-  - “We need a crash cart!”
-- Then answers:
-  - What does this sentence mean?
-  - What is the context?
+Each module follows the same navigation, level, and quiz logic to ensure a consistent learning experience.
 
 ---
 
-## 🧩 Technology Stack (Planned)
+## 🎮 Quiz & Gamification System
+
+### Question System
+- Multiple question types supported:
+  - Multiple Choice
+  - True / False
+  - Fill in the Blank
+  - Word-based matching
+- All question types share a **single stable and scalable layout**
+- Dynamic UI resizing:
+  - No scrolling required
+  - Layout adapts to different window sizes
+
+### Feedback System
+- Instant feedback after each answer:
+  - Only the selected wrong answer is highlighted
+  - Correct answers remain visually neutral
+- Floating feedback card:
+  - Correct / Wrong status
+  - Correct answer information
+  - Short explanation
+- Feedback card does not break layout or visual balance
+
+### Level & Progress System
+- Level progression bugs fixed and stabilized
+- Module-based level unlocking
+- Progress stored locally and persists between sessions
+
+---
+
+## 🎨 UI / UX Design
+
+- Visual design **fully finalized**
+- No placeholder or experimental UI elements remain
+- Consistent:
+  - Color palette
+  - Button styles
+  - Layout ratios
+- Mascot integrated into quiz screens:
+  - Scales dynamically with window size
+  - Maintains visual balance across modules
+
+---
+
+## 🗄️ Data & Persistence
+
+- **SQLite** used as a local database
+- Stores:
+  - User progress
+  - Level status
+  - Quiz results
+- No external server or internet connection required
+
+---
+
+## ⚙️ Technology Stack
 
 - **Programming Language:** Python 3.x  
-- **GUI Framework:** PyQt5 / PyQt6 or PySide6 (Qt-based)  
-- **Database:** SQLite (file-based, no external server needed)  
-- **Media Handling:** Qt Multimedia (QMediaPlayer) for video/audio playback  
-- **IDE / Tools:**  
-  - VS Code or PyCharm  
-  - Qt Designer for designing UI  
-  - Git & GitHub for version control and collaboration
+- **GUI Framework:** PyQt6 (Qt-based)  
+- **Database:** SQLite  
+- **Audio & Media:** Qt Multimedia  
+- **Build Tool:** PyInstaller (Windows executable)  
+- **Version Control:** Git & GitHub  
 
 ---
 
-## 👥 Team & Responsibilities (Draft)
+## 🪟 Windows Executable
 
-The project is developed by a 3-person team:
+- Application is packaged as a **single-file Windows executable**
+- No Python or IDE installation required
+- Mini application icon integrated:
+  - Window title bar
+  - Windows taskbar
+- Reproducible build process via script:
+  - `build_exe.ps1`
 
-- **Yağızhan – Lead Developer & Core Systems**
-  - Project structure, navigation between screens, main window.
-  - Database connection & user progress logic.
-  - Overall integration of modules.
-
-- **Yunus – UI/UX Designer & Gamification**
-  - Screen layouts, colors, buttons (Qt Designer).
-  - Gamification logic (points, levels, streaks, feedback messages).
-  - Visual assets: body diagrams, car schemes, courtroom layout.
-
-- **Buğra – Content & Media Specialist**
-  - Vocabulary lists and scenario scripts for Health/Auto/Law.
-  - Selecting, cutting and preparing movie/series clips.
-  - Creating quiz questions and inserting them into the database.
-
-*(Roles are flexible and can be adjusted as the project grows.)*
+> Note: Executable files are **not stored in the repository**.  
+> The build script is included to allow reproducible builds.
 
 ---
 
-## 🏁 Project Status
+## 👥 Team
 
-- ✅ Idea & scope defined  
-- ✅ GitHub repository created  
-- 🔄 Setting up project structure and environment (in progress)  
-- ⏳ GUI design, database schema, and core modules to be implemented
+This project was developed as a **bachelor-level software engineering project** by a 3-person team:
 
-This README will be updated as the project evolves.
+- **Yağızhan – Lead Developer & System Architecture**
+  - Core application flow
+  - Database and level logic
+  - Navigation and module integration
+
+- **Yunus – UI/UX & Gamification**
+  - Screen layouts and visual consistency
+  - Gamification mechanics (levels, feedback)
+  - UI refinement and user experience
+
+- **Buğra – Content & Scenario Design**
+  - Vocabulary creation
+  - Scenario and quiz content
+  - Domain-specific language resources
+
+---
+
+## 🏁 Conclusion
+
+Pratigo demonstrates how **domain-specific language learning** can be enhanced through:
+- practical context,
+- visual support,
+- and gamified interaction.
+
+The project delivers a **stable, scalable, and user-ready desktop application**, suitable for academic evaluation and further real-world expansion.

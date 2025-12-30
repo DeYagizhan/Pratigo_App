@@ -28,6 +28,7 @@ if sys.platform.startswith("win"):
     except Exception:
         pass
 
+from PyQt6.QtCore import QSettings
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QMainWindow, QMessageBox, QStackedWidget
 
@@ -312,6 +313,13 @@ def run_app():
         sys.exit(1)
 
     app = QApplication(sys.argv)
+    if user_state.consume_fresh_install_flag():
+        settings = QSettings("PratigoTeam", "PratigoApp")
+        settings.setValue("music_enabled", True)
+        settings.setValue("sfx_enabled", True)
+        settings.setValue("music_volume", 0.5)
+        settings.setValue("sfx_volume", 0.5)
+        settings.sync()
     app.setStyleSheet(get_app_stylesheet())
     icon_path = paths.assets_dir() / "app_icon" / "pratigo_mini_logo.ico"
     if icon_path.exists():

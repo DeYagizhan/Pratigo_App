@@ -1,1 +1,1 @@
-# Pratigo package
+"""Pratigo package root."""

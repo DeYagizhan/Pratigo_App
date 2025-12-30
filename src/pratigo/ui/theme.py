@@ -1,11 +1,40 @@
+"""Application-wide Qt stylesheet builder."""
+
 from __future__ import annotations
+
+TEXT = "#1f1f1f"
+MUTED = "rgba(31,31,31,160)"
+
+MODULE_BG_RGB = {
+    "law": (255, 233, 221),
+    "medical": (197, 246, 227),
+    "technical_services": (238, 222, 251),
+}
+DEFAULT_BG_RGB = (245, 240, 230)
+
+
+def module_bg_rgb(module_key: str) -> tuple[int, int, int]:
+    """Return the module background RGB values."""
+    return MODULE_BG_RGB.get(module_key, DEFAULT_BG_RGB)
+
+
+def module_tint_rgba(module_key: str, alpha: int) -> str:
+    """Return a tinted RGBA string using the module background color."""
+    r, g, b = module_bg_rgb(module_key)
+    a = max(0, min(255, int(alpha)))
+    return f"rgba({r}, {g}, {b}, {a})"
+
+
+def module_accent_color(module_key: str) -> str:
+    """Return a darker accent color derived from the module background."""
+    r, g, b = module_bg_rgb(module_key)
+    def darken(value: int) -> int:
+        return max(0, min(255, int(value * 0.45)))
+    return f"rgb({darken(r)}, {darken(g)}, {darken(b)})"
 
 
 def get_app_stylesheet() -> str:
-    # Typography
-    TEXT = "#1f1f1f"
-    MUTED = "rgba(31,31,31,160)"
-
+    """Return the full QSS stylesheet string for the app."""
     # Card (glass)
     CARD_BG = "rgba(255,255,255,200)"
     CARD_BORDER = "rgba(0,0,0,28)"
@@ -133,6 +162,35 @@ def get_app_stylesheet() -> str:
         color: rgba(31,31,31,120);
         background-color: rgba(255,255,255,160);
         border: 1px solid rgba(0,0,0,25);
+    }}
+
+    /* --------------------
+       MAIN MENU SECONDARY BUTTONS
+       -------------------- */
+
+    QPushButton#MainMenuSecondary {{
+        background-color: #F7D58B;
+        color: #4A2F1C;
+        border: 2px solid rgba(0,0,0,40);
+        border-radius: 22px;
+        padding: 10px 16px;
+        font-weight: 900;
+    }}
+
+    QPushButton#MainMenuSecondary:hover {{
+        background-color: #FBE2A6;
+    }}
+
+    QPushButton#MainMenuSecondary:pressed {{
+        background-color: #E9BE6E;
+        padding-top: 12px;
+        padding-left: 18px;
+    }}
+
+    QPushButton#MainMenuSecondary:disabled {{
+        color: rgba(74,47,28,120);
+        background-color: rgba(247,213,139,120);
+        border: 2px solid rgba(0,0,0,20);
     }}
 
     /* --------------------

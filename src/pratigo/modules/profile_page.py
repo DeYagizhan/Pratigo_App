@@ -1,3 +1,5 @@
+"""Profile page with stats and avatar selection."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -14,15 +16,18 @@ from PyQt6.QtWidgets import (
     QSizePolicy,
 )
 
+from pratigo.core import paths
+from pratigo.core.constants import MAX_LEVELS
+from pratigo.core.module_registry import iter_module_specs
 from pratigo.ui.image_button import ImageButton
+from pratigo.ui.top_bar import TopBar
+
+MODULE_SPECS = list(iter_module_specs())
 
 
 class ProfilePage(QWidget):
-    MODULES = [
-        ("medical", "Medical"),
-        ("law", "Law"),
-        ("technical_services", "Technical Services"),
-    ]
+    """User profile page with progress stats and avatar selection."""
+    MODULES = MODULE_SPECS
 
     def __init__(
         self,
@@ -36,6 +41,7 @@ class ProfilePage(QWidget):
         go_home_callback=None,
         parent=None,
     ):
+        """Initialize the profile page with database and callbacks."""
         super().__init__(parent)
 
         self.db = db
@@ -48,19 +54,19 @@ class ProfilePage(QWidget):
         self.set_avatar_id = set_avatar_id
         self.go_home_callback = go_home_callback
 
-        self.max_level = 10
+        self.max_level = MAX_LEVELS
 
-        self._assets_root = Path(__file__).resolve().parents[1] / "assets"
+        self._assets_root = paths.assets_dir()
         self._profile_assets = self._assets_root / "profile_page"
         self._avatars_dir = self._assets_root / "avatars"
 
-        # chooser state
         self._chooser_visible = False
         self._selected_avatar_index = None
 
         self.setObjectName("ProfilePage")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
+        # keep local styling for profile cards (we can move to theme later)
         self.setStyleSheet("""
             QWidget#ProfilePage { background: #F7E8AA; }
 
@@ -85,35 +91,23 @@ class ProfilePage(QWidget):
         self.refresh_stats()
         self.refresh_avatar()
 
-    # -------------------------
-    # UI
-    # -------------------------
     def _build_ui(self):
+        """Build the profile page layout."""
         root = QVBoxLayout(self)
-        root.setContentsMargins(28, 20, 28, 24)
+        root.setContentsMargins(18, 14, 18, 18)
         root.setSpacing(14)
 
-        # Top row
-        top_row = QHBoxLayout()
-        top_row.setSpacing(10)
-        root.addLayout(top_row)
-
-        back_path = self._profile_assets / "back_button.png"
-        self.btn_back = ImageButton(back_path)
-        self.btn_back.clicked.connect(self._back)
-        top_row.addWidget(self.btn_back, 0, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-
-        top_row.addStretch(1)
-
-        title_path = self._profile_assets / "profile_text.png"
-        self.lbl_title = QLabel()
-        self.lbl_title.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-        self.lbl_title.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._pm_title = self._pix(title_path)
-        self.lbl_title.setPixmap(self._pm_title)
-        top_row.addWidget(self.lbl_title, 1, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-
-        top_row.addStretch(1)
+        # Shared TopBar
+        self.topbar = TopBar(
+            title="Pratigo",
+            on_back=self._back,
+            on_open_profile=None,  # already on profile
+            on_open_settings=self._open_settings,
+            on_logo_clicked=self._go_home,
+            get_avatar_path=self.get_avatar_path,
+            get_logo_path=None,
+        )
+        root.addWidget(self.topbar)
 
         # Body row
         body_row = QHBoxLayout()
@@ -142,7 +136,7 @@ class ProfilePage(QWidget):
         switch_v.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         left_layout.addWidget(self.avatar_switch_container, 0, Qt.AlignmentFlag.AlignHCenter)
 
-        # Big avatar preview (click -> show chooser, but chooser will replace it)
+        # Big avatar preview
         self.avatar_preview = QLabel()
         self.avatar_preview.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         self.avatar_preview.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -167,7 +161,6 @@ class ProfilePage(QWidget):
                 chooser_layout.addWidget(btn, r, c, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
                 idx += 1
 
-        # start hidden
         self.chooser_container.setVisible(False)
         switch_v.addWidget(self.chooser_container, 0, Qt.AlignmentFlag.AlignHCenter)
 
@@ -258,13 +251,14 @@ class ProfilePage(QWidget):
 
             return w, lbl_header, lbl_value, pm_header
 
-        w_med, lbl_med_header, lbl_med_value, pm_med_header = make_module_block("medical_image.png")
-        w_law, lbl_law_header, lbl_law_value, pm_law_header = make_module_block("law_image.png")
-        w_tech, lbl_tech_header, lbl_tech_value, pm_tech_header = make_module_block("technical_services_image.png")
+        spec_med, spec_law, spec_tech = self.MODULES
+        w_med, lbl_med_header, lbl_med_value, pm_med_header = make_module_block(spec_med.profile_header_image)
+        w_law, lbl_law_header, lbl_law_value, pm_law_header = make_module_block(spec_law.profile_header_image)
+        w_tech, lbl_tech_header, lbl_tech_value, pm_tech_header = make_module_block(spec_tech.profile_header_image)
 
-        self.module_widgets["medical"] = {"widget": w_med, "header": lbl_med_header, "value": lbl_med_value, "pm_header": pm_med_header}
-        self.module_widgets["law"] = {"widget": w_law, "header": lbl_law_header, "value": lbl_law_value, "pm_header": pm_law_header}
-        self.module_widgets["technical_services"] = {"widget": w_tech, "header": lbl_tech_header, "value": lbl_tech_value, "pm_header": pm_tech_header}
+        self.module_widgets[spec_med.key] = {"widget": w_med, "header": lbl_med_header, "value": lbl_med_value, "pm_header": pm_med_header}
+        self.module_widgets[spec_law.key] = {"widget": w_law, "header": lbl_law_header, "value": lbl_law_value, "pm_header": pm_law_header}
+        self.module_widgets[spec_tech.key] = {"widget": w_tech, "header": lbl_tech_header, "value": lbl_tech_value, "pm_header": pm_tech_header}
 
         short_stick_path = self._profile_assets / "short_stick.png"
         self._pm_short_stick = self._pix(short_stick_path)
@@ -283,43 +277,47 @@ class ProfilePage(QWidget):
         bottom_row.addWidget(self.lbl_short_2, 0)
         bottom_row.addWidget(w_tech, 2)
 
-        # cache
-        self._pm_back = self._pix(self._profile_assets / "back_button.png")
-
         self._apply_scaling()
 
+    def _open_settings(self):
+        """Open the settings page via callback."""
+        if self.audio:
+            try:
+                self.audio.play_click()
+            except Exception:
+                pass
+        if callable(self.open_settings_callback):
+            self.open_settings_callback()
+
+    def _go_home(self):
+        """Return to the home page via callback."""
+        if self.audio:
+            try:
+                self.audio.play_click()
+            except Exception:
+                pass
+        if callable(self.go_home_callback):
+            self.go_home_callback()
+
     def _pix(self, path: Path) -> QPixmap:
+        """Load a pixmap from a path or return an empty pixmap."""
         return QPixmap(str(path)) if path.exists() else QPixmap()
 
     # -------------------------
     # Scaling
     # -------------------------
     def resizeEvent(self, event):
+        """Scale assets when the widget is resized."""
         super().resizeEvent(event)
         self._apply_scaling()
 
     def _apply_scaling(self):
+        """Apply responsive scaling to profile page assets."""
         w = max(1, self.width())
         h = max(1, self.height())
 
-        # Back button
-        if not self._pm_back.isNull():
-            bw = max(110, min(210, int(w * 0.16)))
-            bh = max(50, min(95, int(h * 0.10)))
-            self.btn_back.set_scale(bw, bh)
-
-        # Title
-        if not self._pm_title.isNull():
-            tw = max(260, min(600, int(w * 0.45)))
-            th = max(70, min(150, int(h * 0.18)))
-            self.lbl_title.setPixmap(self._pm_title.scaled(
-                QSize(tw, th),
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation
-            ))
-
-        # Top card headers
-        if not self._pm_change_avatar.isNull():
+        # Title/images scale (unchanged logic)
+        if not getattr(self, "_pm_change_avatar", QPixmap()).isNull():
             cw = max(250, min(520, int(w * 0.35)))
             self.lbl_change_avatar.setPixmap(self._pm_change_avatar.scaled(
                 QSize(cw, 120),
@@ -327,7 +325,7 @@ class ProfilePage(QWidget):
                 Qt.TransformationMode.SmoothTransformation
             ))
 
-        if not self._pm_stats.isNull():
+        if not getattr(self, "_pm_stats", QPixmap()).isNull():
             sw = max(220, min(480, int(w * 0.33)))
             self.lbl_stats.setPixmap(self._pm_stats.scaled(
                 QSize(sw, 120),
@@ -335,7 +333,7 @@ class ProfilePage(QWidget):
                 Qt.TransformationMode.SmoothTransformation
             ))
 
-        if not self._pm_overall_text.isNull():
+        if not getattr(self, "_pm_overall_text", QPixmap()).isNull():
             ow = max(260, min(520, int(w * 0.36)))
             self.lbl_overall_text.setPixmap(self._pm_overall_text.scaled(
                 QSize(ow, 120),
@@ -344,7 +342,7 @@ class ProfilePage(QWidget):
             ))
 
         # Long stick
-        if not self._pm_long_stick.isNull():
+        if not getattr(self, "_pm_long_stick", QPixmap()).isNull():
             stick_h = max(280, min(520, int(h * 0.52)))
             stick_w = max(12, min(28, int(w * 0.02)))
             self.lbl_long_stick.setPixmap(self._pm_long_stick.scaled(
@@ -353,7 +351,7 @@ class ProfilePage(QWidget):
                 Qt.TransformationMode.SmoothTransformation
             ))
 
-        # Avatar preview size (only matters when visible)
+        # Avatar preview size
         base_av = int(min(w, h) * 0.28)
         base_av = max(190, min(340, base_av))
         if not self._chooser_visible:
@@ -365,16 +363,16 @@ class ProfilePage(QWidget):
         for b in self.avatar_choice_buttons:
             b.set_scale(chooser_btn, chooser_btn)
 
-        chooser_h = (chooser_btn * 2) + 12  # verticalSpacing approx
-        chooser_w = (chooser_btn * 3) + (12 * 2)  # horizontalSpacing approx
+        chooser_h = (chooser_btn * 2) + 12
+        chooser_w = (chooser_btn * 3) + (12 * 2)
         self.chooser_container.setFixedSize(max(chooser_w, 1), max(chooser_h, 1))
 
-        # Bottom headers: scale to fit card width (prevents TECHNICAL SERVICES cutting)
+        # Bottom headers
         header_h = max(58, min(86, int(h * 0.095)))
         for _key, d in self.module_widgets.items():
             pmh = d.get("pm_header")
             mw = d["widget"].width()
-            avail_w = max(140, mw - 44)  # account for margins
+            avail_w = max(140, mw - 44)
             if isinstance(pmh, QPixmap) and not pmh.isNull():
                 d["header"].setPixmap(pmh.scaled(
                     QSize(avail_w, header_h),
@@ -398,9 +396,10 @@ class ProfilePage(QWidget):
             ))
 
     # -------------------------
-    # Avatar logic
+    # Avatar logic (unchanged)
     # -------------------------
     def _find_avatar_file(self, idx: int) -> str | None:
+        """Return the avatar file path for a numeric index if it exists."""
         for ext in ("jpeg", "jpg", "png", "webp"):
             p = self._avatars_dir / f"avatar_{idx}.{ext}"
             if p.exists():
@@ -408,6 +407,7 @@ class ProfilePage(QWidget):
         return None
 
     def _current_avatar_path(self) -> str | None:
+        """Return the current avatar path from the callback."""
         if callable(self.get_avatar_path):
             try:
                 p = self.get_avatar_path()
@@ -417,6 +417,7 @@ class ProfilePage(QWidget):
         return None
 
     def _set_avatar_preview_pixmap(self, target_size: int):
+        """Render and crop the avatar preview to a square."""
         path = self._current_avatar_path() or self._find_avatar_file(1)
         if not path:
             self.avatar_preview.setText("")
@@ -440,19 +441,20 @@ class ProfilePage(QWidget):
         self.avatar_preview.setFixedSize(target_size, target_size)
 
     def _on_avatar_preview_clicked(self, event):
+        """Switch from preview mode to the avatar chooser grid."""
         if self.audio:
             try:
                 self.audio.play_click()
             except Exception:
                 pass
 
-        # SHOW ONLY 6 GRID: hide big preview completely
         self._chooser_visible = True
         self.avatar_preview.setVisible(False)
         self.chooser_container.setVisible(True)
         self._apply_scaling()
 
     def _select_avatar_index(self, idx: int):
+        """Handle avatar selection from the chooser grid."""
         if self.audio:
             try:
                 self.audio.play_click()
@@ -461,48 +463,45 @@ class ProfilePage(QWidget):
 
         avatar_path = self._find_avatar_file(idx)
 
-        # prefer path-based callback
         if avatar_path and callable(self.set_avatar_path):
             try:
                 self.set_avatar_path(str(avatar_path))
             except Exception:
                 pass
         else:
-            # legacy id-based
             if callable(self.set_avatar_id):
                 try:
                     self.set_avatar_id(idx)
                 except Exception:
                     pass
 
-        # close chooser and bring back big preview
         self._chooser_visible = False
         self.chooser_container.setVisible(False)
         self.avatar_preview.setVisible(True)
 
         self.refresh_avatar()
+        if hasattr(self, "topbar") and self.topbar:
+            self.topbar.refresh_avatar()
 
     def refresh_avatar(self):
-        # ensure correct visibility state
+        """Refresh avatar visibility and scaling based on chooser state."""
         self.avatar_preview.setVisible(not self._chooser_visible)
         self.chooser_container.setVisible(self._chooser_visible)
-
-        # update preview only when preview is visible
-        if not self._chooser_visible:
-            # size will be handled in _apply_scaling; this sets pixmap
-            pass
-
         self._apply_scaling()
 
     # -------------------------
     # Stats (DB)
     # -------------------------
     def showEvent(self, event):
+        """Refresh stats and avatar when the page becomes visible."""
         super().showEvent(event)
         self.refresh_stats()
         self.refresh_avatar()
+        if hasattr(self, "topbar") and self.topbar:
+            self.topbar.refresh_avatar()
 
     def refresh_stats(self):
+        """Refresh all progress stats from the database."""
         try:
             overall = self._get_overall_stats()
             total_possible = self.max_level * len(self.MODULES)
@@ -511,21 +510,22 @@ class ProfilePage(QWidget):
             self.overall_bar.setValue(completion_pct)
             self.lbl_overall_pct.setText(f"{completion_pct}%")
 
-            for module_key, _display in self.MODULES:
-                s = self._get_module_stats(module_key)
-                lbl = self.module_widgets.get(module_key, {}).get("value")
+            for spec in self.MODULES:
+                s = self._get_module_stats(spec.key)
+                lbl = self.module_widgets.get(spec.key, {}).get("value")
                 if lbl:
                     lbl.setText(f"{s['completed']} / {self.max_level}")
 
         except Exception:
             self.overall_bar.setValue(0)
             self.lbl_overall_pct.setText("0%")
-            for module_key, _display in self.MODULES:
-                lbl = self.module_widgets.get(module_key, {}).get("value")
+            for spec in self.MODULES:
+                lbl = self.module_widgets.get(spec.key, {}).get("value")
                 if lbl:
                     lbl.setText(f"0 / {self.max_level}")
 
     def _get_module_stats(self, module: str) -> dict:
+        """Return completed and unlocked counts for a module."""
         conn = self.db.connect()
         cur = conn.cursor()
 
@@ -542,9 +542,10 @@ class ProfilePage(QWidget):
         return {"completed": int(completed_count), "unlocked": int(unlocked_count)}
 
     def _get_overall_stats(self) -> dict:
+        """Return aggregated stats across all modules."""
         totals = {"completed": 0, "unlocked": 0}
-        for module_key, _ in self.MODULES:
-            s = self._get_module_stats(module_key)
+        for spec in self.MODULES:
+            s = self._get_module_stats(spec.key)
             totals["completed"] += s["completed"]
             totals["unlocked"] += s["unlocked"]
         return totals
@@ -553,6 +554,7 @@ class ProfilePage(QWidget):
     # Navigation
     # -------------------------
     def _back(self):
+        """Navigate back using the provided callback."""
         if self.audio:
             try:
                 self.audio.play_click()

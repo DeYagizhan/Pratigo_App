@@ -1,14 +1,15 @@
-# C:\Users\yigit\OneDrive\Desktop\proje\Pratigo_App\src\pratigo\main.py
+"""Entry point and main window wiring for the Pratigo app."""
 
 from __future__ import annotations
 
-import inspect
 import os
-import shutil
 import sys
 import traceback
 from pathlib import Path
 from typing import Optional
+
+# ✅ IMPORTANT: suppress Qt multimedia ffmpeg logs (must be set BEFORE PyQt6 imports)
+os.environ.setdefault("QT_LOGGING_RULES", "qt.multimedia.ffmpeg=false")
 
 # ------------------------------------------------------------
 # ✅ IMPORTANT: allow running this file directly (script mode)
@@ -20,8 +21,18 @@ _SRC_DIR = _THIS_FILE.parents[1]  # .../Pratigo_App/src
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
+if sys.platform.startswith("win"):
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PratigoApp")
+    except Exception:
+        pass
+
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QMainWindow, QMessageBox, QStackedWidget
 
+from pratigo.core import paths, user_state
+from pratigo.core.constants import DEFAULT_AVATAR_FILENAME
 from pratigo.database.bootstrap import bootstrap_database
 from pratigo.ui.audio_manager import AudioManager
 from pratigo.ui.theme import get_app_stylesheet
@@ -32,106 +43,28 @@ from pratigo.modules.profile_page import ProfilePage
 from pratigo.modules.medical_page import MedicalPage
 from pratigo.modules.law_page import LawPage
 from pratigo.modules.technical_services_page import TechnicalServicesPage
-
-# Main menu page (senin gerçek main menü sayfan)
 from pratigo.modules.main_menu_page import MainMenuPage
-
-
-# ------------------------------------------------------------
-# Paths
-# ------------------------------------------------------------
-def pkg_dir() -> Path:
-    return Path(__file__).resolve().parent
-
-
-def assets_dir() -> Path:
-    return pkg_dir() / "assets"
-
-
-def packaged_db_path() -> Path:
-    return pkg_dir() / "database" / "pratigo.db"
-
-
-def user_state_dir() -> Path:
-    # C:\Users\<you>\.pratigo
-    return Path.home() / ".pratigo"
-
-
-def user_db_path() -> Path:
-    return user_state_dir() / "pratigo.db"
-
-
-# ✅ NEW: persist avatar selection
-def user_avatar_path_file() -> Path:
-    return user_state_dir() / "selected_avatar_path.txt"
-
-
-def ensure_user_db() -> Path:
-    """
-    OneDrive içindeki db bazen kilit/izin çıkarabiliyor.
-    Bu yüzden packaged db'yi user klasörüne kopyalayıp oradan çalıştırıyoruz.
-    """
-    user_state_dir().mkdir(parents=True, exist_ok=True)
-
-    src = packaged_db_path()
-    dst = user_db_path()
-
-    if not src.exists():
-        raise FileNotFoundError(f"Packaged database not found: {src}")
-
-    # İlk kez ya da bozuksa kopyala
-    if not dst.exists():
-        shutil.copy2(src, dst)
-
-    return dst
-
-
-def bootstrap_database_safe():
-    """
-    bootstrap_database() imzası farklı olabilir.
-    - bootstrap_database()
-    - bootstrap_database(db_path=...)
-    - bootstrap_database(path=...)
-    - bootstrap_database(database_path=...)
-    gibi ihtimallere karşı güvenli çağrı.
-    """
-    db_file = ensure_user_db()
-
-    try:
-        sig = inspect.signature(bootstrap_database)
-        params = sig.parameters
-
-        # En yaygın isimler
-        if "db_path" in params:
-            return bootstrap_database(db_path=db_file)
-        if "database_path" in params:
-            return bootstrap_database(database_path=db_file)
-        if "path" in params:
-            return bootstrap_database(path=db_file)
-
-        # Hiç arg almıyorsa: geç, ama önce CWD'yi ayarlayalım
-        os.chdir(str(pkg_dir()))
-        return bootstrap_database()
-
-    except Exception:
-        # Son çare: yine de arg'sız dene
-        os.chdir(str(pkg_dir()))
-        return bootstrap_database()
 
 
 # ------------------------------------------------------------
 # Main Window
 # ------------------------------------------------------------
 class MainWindow(QMainWindow):
+    """Top-level window that owns pages and shared services."""
     def __init__(self, db):
+        """Build the main window, stack, and top-level pages."""
         super().__init__()
 
         self.setWindowTitle("Pratigo – Practical English for Real Situations")
         self.setMinimumSize(1000, 700)
 
         self.db = db
-        self.assets_dir = assets_dir()
+        self.assets_dir = paths.assets_dir()
         self.audio = AudioManager(assets_dir=self.assets_dir)
+
+        icon_path = self.assets_dir / "app_icon" / "pratigo_mini_logo.ico"
+        if icon_path.exists():
+            self.setWindowIcon(QIcon(str(icon_path)))
 
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)
@@ -153,24 +86,11 @@ class MainWindow(QMainWindow):
             get_avatar_path=self.get_current_avatar_path,
         )
 
-        self.medical_page = MedicalPage(
-            db=self.db,
-            go_back_callback=self.show_main_menu,
-            audio=self.audio,
-        )
-        self.law_page = LawPage(
-            db=self.db,
-            go_back_callback=self.show_main_menu,
-            audio=self.audio,
-        )
-        self.technical_page = TechnicalServicesPage(
-            db=self.db,
-            go_back_callback=self.show_main_menu,
-            audio=self.audio,
-        )
+        self.medical_page = MedicalPage(db=self.db, go_back_callback=self.show_main_menu, audio=self.audio)
+        self.law_page = LawPage(db=self.db, go_back_callback=self.show_main_menu, audio=self.audio)
+        self.technical_page = TechnicalServicesPage(db=self.db, go_back_callback=self.show_main_menu, audio=self.audio)
 
         # Profile + Settings (geri dönüş: geldiği sayfaya)
-        # ProfilePage imzası farklı olabilir diye güvenli kuruyoruz.
         try:
             self.profile_page = ProfilePage(
                 db=self.db,
@@ -178,12 +98,16 @@ class MainWindow(QMainWindow):
                 audio=self.audio,
                 open_settings_callback=self.open_settings,
                 get_avatar_path=self.get_current_avatar_path,
-                set_avatar_path=self.set_current_avatar_path,  # ✅ avatar change comes here
+                set_avatar_path=self.set_current_avatar_path,
             )
         except TypeError:
             self.profile_page = ProfilePage(db=self.db, on_back=self.close_profile, audio=self.audio)
 
-        self.settings_page = SettingsPage(audio_manager=self.audio, on_back=self.close_settings)
+        self.settings_page = SettingsPage(
+            audio_manager=self.audio,
+            on_back=self.close_settings,
+            get_avatar_path=self.get_current_avatar_path,
+        )
 
         # Splash video
         self.splash_page = SplashVideoPage(
@@ -216,38 +140,21 @@ class MainWindow(QMainWindow):
         self.show_splash_page()
 
     # -------------------------
-    # ✅ NEW: Avatar persistence
+    # Avatar persistence
     # -------------------------
     def _load_saved_avatar_path(self) -> Optional[str]:
-        r"""
-        If user selected an avatar before, load it from:
-        ~\.pratigo\selected_avatar_path.txt
-        """
-        try:
-            user_state_dir().mkdir(parents=True, exist_ok=True)
-            f = user_avatar_path_file()
-            if f.exists():
-                p = f.read_text(encoding="utf-8").strip()
-                if p:
-                    pp = Path(p)
-                    if pp.exists():
-                        return str(pp)
-        except Exception:
-            pass
-        return None
+        """Load the persisted avatar path if available."""
+        return user_state.load_avatar_path()
 
     def _save_avatar_path(self, path: str) -> None:
+        """Persist the avatar path, swallowing any IO errors."""
         try:
-            user_state_dir().mkdir(parents=True, exist_ok=True)
-            user_avatar_path_file().write_text(str(path), encoding="utf-8")
+            user_state.save_avatar_path(path)
         except Exception:
             pass
 
     def _refresh_all_topbars(self) -> None:
-        """
-        Tries to refresh avatar on any page that contains a TopBar instance.
-        We keep it defensive to not break existing logic.
-        """
+        """Refresh avatar icons across any page that has a TopBar."""
         pages = [
             self.main_menu,
             self.medical_page,
@@ -261,7 +168,6 @@ class MainWindow(QMainWindow):
             if page is None:
                 continue
 
-            # Most of your pages store it as `self.topbar`
             tb = getattr(page, "topbar", None)
             if tb and hasattr(tb, "refresh_avatar"):
                 try:
@@ -269,7 +175,6 @@ class MainWindow(QMainWindow):
                 except Exception:
                     pass
 
-            # Some pages might use `top_bar`
             tb2 = getattr(page, "top_bar", None)
             if tb2 and hasattr(tb2, "refresh_avatar"):
                 try:
@@ -277,7 +182,6 @@ class MainWindow(QMainWindow):
                 except Exception:
                     pass
 
-            # Some might expose a method
             if hasattr(page, "refresh_avatar"):
                 try:
                     page.refresh_avatar()
@@ -288,21 +192,17 @@ class MainWindow(QMainWindow):
     # Avatar (TopBar için)
     # -------------------------
     def get_current_avatar_path(self) -> Optional[str]:
-        # 1) If selected/persisted, use it
+        """Return the current avatar path or the default fallback."""
         if self._avatar_path:
             p = Path(self._avatar_path)
             if p.exists():
                 return str(p)
 
-        # 2) fallback default: avatar_1.jpeg
-        p = assets_dir() / "avatars" / "avatar_1.jpeg"
+        p = self.assets_dir / "avatars" / DEFAULT_AVATAR_FILENAME
         return str(p) if p.exists() else None
 
     def set_current_avatar_path(self, path: str) -> None:
-        """
-        Called by ProfilePage when user selects a new avatar.
-        This updates TopBar avatar everywhere.
-        """
+        """Update the in-memory avatar path and persist it."""
         if not path:
             return
 
@@ -315,41 +215,51 @@ class MainWindow(QMainWindow):
         self._refresh_all_topbars()
 
     # -------------------------
+    # Click helper
+    # -------------------------
+    def _play_click(self) -> None:
+        """Play the shared click sound if audio is available."""
+        if self.audio:
+            self.audio.play_click()
+
+    # -------------------------
     # Navigation
     # -------------------------
     def show_splash_page(self):
+        """Show the splash screen page."""
         self.stack.setCurrentWidget(self.splash_page)
 
     def show_main_menu(self):
+        """Show the main menu page."""
         self.stack.setCurrentWidget(self.main_menu)
 
     def show_medical_page(self):
-        if self.audio:
-            self.audio.play_click()
+        """Navigate to the Medical module page."""
+        self._play_click()
         self.stack.setCurrentWidget(self.medical_page)
 
     def show_law_page(self):
-        if self.audio:
-            self.audio.play_click()
+        """Navigate to the Law module page."""
+        self._play_click()
         self.stack.setCurrentWidget(self.law_page)
 
     def show_technical_services_page(self):
-        if self.audio:
-            self.audio.play_click()
+        """Navigate to the Technical Services module page."""
+        self._play_click()
         self.stack.setCurrentWidget(self.technical_page)
 
     # -------------------------
     # Settings (return to last page)
     # -------------------------
     def open_settings(self):
-        if self.audio:
-            self.audio.play_click()
+        """Open settings and remember the previous page."""
+        self._play_click()
         self._return_widget = self.stack.currentWidget()
         self.stack.setCurrentWidget(self.settings_page)
 
     def close_settings(self):
-        if self.audio:
-            self.audio.play_click()
+        """Close settings and return to the stored page if any."""
+        self._play_click()
         if self._return_widget is not None:
             self.stack.setCurrentWidget(self._return_widget)
             self._return_widget = None
@@ -360,17 +270,15 @@ class MainWindow(QMainWindow):
     # Profile (return to last page)
     # -------------------------
     def open_profile(self):
-        if self.audio:
-            self.audio.play_click()
+        """Open profile and remember the previous page."""
+        self._play_click()
         self._return_widget = self.stack.currentWidget()
         self.stack.setCurrentWidget(self.profile_page)
-
-        # ensure topbar shows latest avatar when opened
         self._refresh_all_topbars()
 
     def close_profile(self):
-        if self.audio:
-            self.audio.play_click()
+        """Close profile and return to the stored page if any."""
+        self._play_click()
         if self._return_widget is not None:
             self.stack.setCurrentWidget(self._return_widget)
             self._return_widget = None
@@ -378,6 +286,7 @@ class MainWindow(QMainWindow):
             self.show_main_menu()
 
     def closeEvent(self, event):
+        """Clean up audio and database resources on close."""
         try:
             if hasattr(self, "audio") and self.audio:
                 self.audio.stop_music()
@@ -388,10 +297,11 @@ class MainWindow(QMainWindow):
 
 
 def run_app():
+    """Create the Qt app, load the database, and start the event loop."""
     try:
-        db = bootstrap_database_safe()
+        db_path = user_state.ensure_user_db()
+        db = bootstrap_database(db_path=db_path)
     except Exception as e:
-        # Gerçek hatayı gösterelim (DB neden açılmadı?)
         detail = traceback.format_exc()
         app = QApplication(sys.argv)
         QMessageBox.critical(
@@ -403,6 +313,9 @@ def run_app():
 
     app = QApplication(sys.argv)
     app.setStyleSheet(get_app_stylesheet())
+    icon_path = paths.assets_dir() / "app_icon" / "pratigo_mini_logo.ico"
+    if icon_path.exists():
+        app.setWindowIcon(QIcon(str(icon_path)))
 
     w = MainWindow(db=db)
     w.show()

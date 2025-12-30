@@ -1,3 +1,5 @@
+"""Audio playback manager for music and sound effects."""
+
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QUrl, QSettings
@@ -14,6 +16,7 @@ class AudioManager(QObject):
     """
 
     def __init__(self, assets_dir: Path, parent=None):
+        """Initialize audio settings, music player, and SFX."""
         super().__init__(parent)
 
         self.assets_dir = assets_dir
@@ -45,6 +48,7 @@ class AudioManager(QObject):
         self.sfx_lose = self._create_sfx("lose.wav")
 
     def _create_sfx(self, filename: str) -> QSoundEffect:
+        """Create a QSoundEffect for a given audio file."""
         sfx = QSoundEffect()
         sfx_path = self.assets_dir / "audio" / filename
         if sfx_path.exists():
@@ -53,6 +57,7 @@ class AudioManager(QObject):
         return sfx
 
     def _on_media_status(self, status):
+        """Loop background music when playback ends."""
         # Loop music when it ends
         if status == QMediaPlayer.MediaStatus.EndOfMedia:
             self.player.setPosition(0)
@@ -63,32 +68,39 @@ class AudioManager(QObject):
     # Public API
     # ---------------------------
     def start_music(self):
+        """Start background music if enabled and available."""
         if self.music_enabled and self.bgm_path.exists():
             self.player.play()
 
     def stop_music(self):
+        """Stop background music playback."""
         self.player.stop()
 
     # UI click (ALL buttons except quiz options)
     def play_click(self):
+        """Play the click sound effect."""
         if self.sfx_enabled:
             self.sfx_click.play()
 
     # Quiz answer feedback
     def play_correct(self):
+        """Play the correct-answer sound effect."""
         if self.sfx_enabled:
             self.sfx_correct.play()
 
     def play_fail(self):
+        """Play the incorrect-answer sound effect."""
         if self.sfx_enabled:
             self.sfx_fail.play()
 
     # Quiz result feedback
     def play_success(self):
+        """Play the pass sound effect."""
         if self.sfx_enabled:
             self.sfx_success.play()
 
     def play_lose(self):
+        """Play the fail sound effect."""
         if self.sfx_enabled:
             self.sfx_lose.play()
 
@@ -96,6 +108,7 @@ class AudioManager(QObject):
     # Settings update
     # ---------------------------
     def set_music_enabled(self, enabled: bool):
+        """Enable or disable background music."""
         self.music_enabled = enabled
         self.settings.setValue("music_enabled", enabled)
         if enabled:
@@ -104,16 +117,19 @@ class AudioManager(QObject):
             self.stop_music()
 
     def set_sfx_enabled(self, enabled: bool):
+        """Enable or disable sound effects."""
         self.sfx_enabled = enabled
         self.settings.setValue("sfx_enabled", enabled)
 
     def set_music_volume(self, volume: float):
+        """Set background music volume (0.0 - 1.0)."""
         volume = max(0.0, min(1.0, volume))
         self.music_volume = volume
         self.settings.setValue("music_volume", volume)
         self.audio_output.setVolume(volume)
 
     def set_sfx_volume(self, volume: float):
+        """Set SFX volume (0.0 - 1.0)."""
         volume = max(0.0, min(1.0, volume))
         self.sfx_volume = volume
         self.settings.setValue("sfx_volume", volume)

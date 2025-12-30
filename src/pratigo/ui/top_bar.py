@@ -1,16 +1,25 @@
+"""Top bar widget with back, logo, avatar, and settings."""
+
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Callable, Optional
 
-from PyQt6.QtCore import Qt, QSize, QRect
+from PyQt6.QtCore import Qt, QSize, QRect, QEvent
 from PyQt6.QtGui import QIcon, QPixmap, QPainter, QPainterPath, QPen, QColor
 from PyQt6.QtWidgets import QWidget, QPushButton, QHBoxLayout, QSizePolicy
 
+from pratigo.core import paths
 
 # ----------------- helpers -----------------
 
+def _clamp(value: int, min_value: int, max_value: int) -> int:
+    """Clamp an integer between min_value and max_value."""
+    return max(min_value, min(max_value, int(value)))
+
+
 def _circle_pixmap(pm: QPixmap, size: int) -> QPixmap:
+    """Return a circularly masked pixmap with a thin border."""
     if pm.isNull():
         out = QPixmap(size, size)
         out.fill(Qt.GlobalColor.transparent)
@@ -47,6 +56,7 @@ def _circle_pixmap(pm: QPixmap, size: int) -> QPixmap:
 
 
 def _default_avatar_pixmap(size: int) -> QPixmap:
+    """Render a default avatar glyph as a pixmap."""
     out = QPixmap(size, size)
     out.fill(Qt.GlobalColor.transparent)
 
@@ -98,6 +108,7 @@ class TopBar(QWidget):
         get_logo_path: Optional[Callable[[], Optional[str]]] = None,
         parent=None,
     ):
+        """Create the top bar and wire button callbacks."""
         super().__init__(parent)
 
         self._title = title
@@ -107,15 +118,18 @@ class TopBar(QWidget):
         self._on_logo_clicked = on_logo_clicked
         self._get_avatar_path = get_avatar_path
         self._get_logo_path = get_logo_path
+        self._min_height = 100
+        self._max_height = 180
+        self._last_target_height: int | None = None
+        self._parent_filter = None
 
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setMinimumHeight(110)
+        self.setMinimumHeight(self._min_height)
 
-        base = Path(__file__).resolve().parents[1]  # src/pratigo
-        assets = base / "assets" / "topbar"
+        assets = paths.assets_dir() / "topbar"
 
-        # ✅ EXACT FILES YOU LISTED
+        # Exact files
         self._container_path = assets / "topbar_container.png"
         self._back_path = assets / "topbar_back.png"
         self._gear_path = assets / "topbar_gear.png"
@@ -176,8 +190,33 @@ class TopBar(QWidget):
 
         self._apply_icons_scaled()
 
+    def _install_parent_filter(self) -> None:
+        """Install a resize filter on the parent so the bar can scale with the window."""
+        parent = self.parentWidget()
+        if parent is None or parent is self._parent_filter:
+            return
+        if self._parent_filter is not None:
+            try:
+                self._parent_filter.removeEventFilter(self)
+            except Exception:
+                pass
+        parent.installEventFilter(self)
+        self._parent_filter = parent
+
+    def _sync_height_with_parent(self) -> None:
+        """Adjust the bar height based on the parent window size."""
+        parent = self.parentWidget()
+        if parent is None:
+            return
+        target = _clamp(int(parent.height() * 0.12), self._min_height, self._max_height)
+        if self._last_target_height == target:
+            return
+        self._last_target_height = target
+        self.setFixedHeight(target)
+
     # ---- paint ----
     def paintEvent(self, event):
+        """Draw the top bar background."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
         if not self._bg_pixmap.isNull():
@@ -187,24 +226,35 @@ class TopBar(QWidget):
         p.end()
 
     def resizeEvent(self, event):
+        """Recalculate icon sizes on resize."""
         super().resizeEvent(event)
         self._apply_icons_scaled()
 
     def showEvent(self, event):
+        """Apply scaling when the widget becomes visible."""
         super().showEvent(event)
+        self._install_parent_filter()
+        self._sync_height_with_parent()
         self._apply_icons_scaled()
+
+    def eventFilter(self, obj, event):
+        """Resize with the parent window."""
+        if obj is self._parent_filter and event.type() == QEvent.Type.Resize:
+            self._sync_height_with_parent()
+        return super().eventFilter(obj, event)
 
     # ---- scaling + true centering ----
     def _apply_icons_scaled(self):
-        h = max(110, self.height())
+        """Scale and place all TopBar icons and side slots."""
+        h = max(self._min_height, self.height())
 
-        # ✅ sizes (bigger gear)
+        # sizes
         back_h = int(h * 0.55)
         logo_h = int(h * 0.60)
         avatar_size = max(44, min(150, int(h * 0.72)))
-        gear_h = int(h * 0.70)  # bigger than before
+        gear_h = int(h * 0.70)
 
-        # Back (MUST be your png)
+        # Back
         back_pm = QPixmap(str(self._back_path)) if self._back_path.exists() else QPixmap()
         if not back_pm.isNull():
             back_scaled = back_pm.scaledToHeight(back_h, Qt.TransformationMode.SmoothTransformation)
@@ -213,7 +263,6 @@ class TopBar(QWidget):
             self.btn_back.setFixedSize(back_scaled.size())
             self.btn_back.setText("")
         else:
-            # if still not found, show text (but now it SHOULD be found)
             self.btn_back.setText("BACK")
             self.btn_back.setStyleSheet(
                 "QPushButton{border:none;background:transparent;color:#000;font-weight:900;font-size:18px;}"
@@ -245,7 +294,7 @@ class TopBar(QWidget):
             )
             self.btn_logo.setFixedSize(360, 70)
 
-        # Gear (MUST be your png, bigger)
+        # Gear
         gear_pm = QPixmap(str(self._gear_path)) if self._gear_path.exists() else QPixmap()
         if not gear_pm.isNull():
             gear_scaled = gear_pm.scaledToHeight(gear_h, Qt.TransformationMode.SmoothTransformation)
@@ -254,13 +303,13 @@ class TopBar(QWidget):
             self.btn_gear.setFixedSize(gear_scaled.size())
             self.btn_gear.setText("")
         else:
-            self.btn_gear.setText("⚙")
+            self.btn_gear.setText("SET")
             self.btn_gear.setFixedSize(70, 70)
 
         # Avatar
         self.refresh_avatar(avatar_size)
 
-        # ✅ TRUE CENTER: make left/right slots equal width
+        # TRUE CENTER: equal side widths
         left_w = self._left_slot.sizeHint().width()
         right_w = self._right_slot.sizeHint().width()
         side = max(left_w, right_w)
@@ -269,7 +318,8 @@ class TopBar(QWidget):
 
     # ---- public API ----
     def refresh_avatar(self, forced_size: Optional[int] = None):
-        h = max(110, self.height())
+        """Refresh the avatar icon, optionally forcing a size."""
+        h = max(self._min_height, self.height())
         size = forced_size if forced_size is not None else int(h * 0.72)
         size = max(44, min(150, int(size)))
 
@@ -295,21 +345,26 @@ class TopBar(QWidget):
         self.btn_avatar.setText("")
 
     def set_back_visible(self, visible: bool):
+        """Show or hide the back button."""
         self.btn_back.setVisible(visible)
 
     # ---- handlers ----
     def _handle_back(self):
+        """Invoke the back callback if provided."""
         if callable(self._on_back):
             self._on_back()
 
     def _handle_profile(self):
+        """Invoke the profile callback if provided."""
         if callable(self._on_open_profile):
             self._on_open_profile()
 
     def _handle_settings(self):
+        """Invoke the settings callback if provided."""
         if callable(self._on_open_settings):
             self._on_open_settings()
 
     def _handle_logo(self):
+        """Invoke the logo callback if provided."""
         if callable(self._on_logo_clicked):
             self._on_logo_clicked()

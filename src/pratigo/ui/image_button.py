@@ -1,3 +1,5 @@
+"""Image-backed push button widget."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,6 +17,7 @@ class ImageButton(QPushButton):
     """
 
     def __init__(self, image_path: str | Path, parent=None):
+        """Create a button that renders its face from an image file."""
         super().__init__(parent)
         self._path = Path(image_path)
 

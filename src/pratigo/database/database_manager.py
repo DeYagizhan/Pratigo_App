@@ -1,6 +1,10 @@
+"""SQLite-backed data access layer for the Pratigo app."""
+
 import sqlite3
 import csv
 from pathlib import Path
+
+from pratigo.core.constants import MAX_LEVELS
 
 CURRENT_FILE = Path(__file__).resolve()
 DB_DIR = CURRENT_FILE.parent
@@ -8,7 +12,10 @@ DB_PATH = DB_DIR / "pratigo.db"
 
 
 class DatabaseManager:
+    """Simple SQLite wrapper for schema and data access."""
+
     def __init__(self, db_path: Path | None = None):
+        """Create the manager using a default or provided database path."""
         self.db_path = Path(db_path) if db_path else DB_PATH
         self.connection: sqlite3.Connection | None = None
 
@@ -16,11 +23,13 @@ class DatabaseManager:
     # Connection
     # ------------------------
     def connect(self) -> sqlite3.Connection:
+        """Return a cached SQLite connection, creating it if needed."""
         if self.connection is None:
             self.connection = sqlite3.connect(self.db_path)
         return self.connection
 
     def close(self):
+        """Close any open database connection."""
         if self.connection is not None:
             self.connection.close()
             self.connection = None
@@ -29,6 +38,7 @@ class DatabaseManager:
     # Tables + Migration
     # ------------------------
     def create_tables(self):
+        """Create base tables if they do not exist."""
         conn = self.connect()
         cur = conn.cursor()
 
@@ -97,14 +107,12 @@ class DatabaseManager:
         self._ensure_user_progress_columns()
 
     def ensure_schema_migrations(self):
-        """
-        Eski DB’lerde eksik kolonlar yüzünden crash olmasın.
-        Şu an için migration hedefi: user_progress kolonları.
-        """
+        """Apply lightweight migrations so older DBs do not crash."""
         self.create_tables()
         self._ensure_user_progress_columns()
 
     def _ensure_user_progress_columns(self):
+        """Add missing user_progress columns for backward compatibility."""
         conn = self.connect()
         cur = conn.cursor()
 
@@ -126,6 +134,7 @@ class DatabaseManager:
     # COUNT HELPERS
     # ------------------------
     def count_questions(self, module: str) -> int:
+        """Return the number of questions for a module."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -133,6 +142,7 @@ class DatabaseManager:
         return int(cur.fetchone()[0])
 
     def count_words(self, module: str) -> int:
+        """Return the number of words for a module."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -140,10 +150,45 @@ class DatabaseManager:
         return int(cur.fetchone()[0])
 
     # ------------------------
+    # LEVEL CONTENT EXISTS (NEW, FAST)
+    # ------------------------
+    def has_words_for_level(self, module: str, level: int) -> bool:
+        """Return True if words exist for a given module and level."""
+        self.create_tables()
+        conn = self.connect()
+        cur = conn.cursor()
+        row = cur.execute(
+            """
+            SELECT 1
+            FROM words
+            WHERE module = ? AND level = ?
+            LIMIT 1;
+            """,
+            (module, level),
+        ).fetchone()
+        return row is not None
+
+    def has_questions_for_level(self, module: str, level: int) -> bool:
+        """Return True if questions exist for a given module and level."""
+        self.create_tables()
+        conn = self.connect()
+        cur = conn.cursor()
+        row = cur.execute(
+            """
+            SELECT 1
+            FROM questions
+            WHERE module = ? AND level = ?
+            LIMIT 1;
+            """,
+            (module, level),
+        ).fetchone()
+        return row is not None
+
+    # ------------------------
     # DELETE HELPERS (NEW)
     # ------------------------
     def delete_words(self, module: str):
-        """Deletes all words for a module (keeps progress untouched)."""
+        """Delete all words for a module."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -151,7 +196,7 @@ class DatabaseManager:
         conn.commit()
 
     def delete_questions(self, module: str):
-        """(Optional) Deletes all questions for a module."""
+        """Delete all questions for a module."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -170,6 +215,7 @@ class DatabaseManager:
         example: str = "",
         synonyms: str = "",
     ):
+        """Insert a single word row."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -201,6 +247,7 @@ class DatabaseManager:
         statement: str | None = None,
         explanation: str | None = None,
     ):
+        """Insert a single question row."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -233,7 +280,8 @@ class DatabaseManager:
     # ------------------------
     # PROGRESS HELPERS
     # ------------------------
-    def init_progress_for_module(self, module: str, max_level: int = 10):
+    def init_progress_for_module(self, module: str, max_level: int = MAX_LEVELS):
+        """Initialize progress rows for a module."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -249,16 +297,9 @@ class DatabaseManager:
 
         conn.commit()
 
-    def init_medical_progress(self):
-        self.init_progress_for_module("medical", max_level=10)
-
-    def init_law_progress(self):
-        self.init_progress_for_module("law", max_level=10)
-
-    def init_technical_services_progress(self):
-        self.init_progress_for_module("technical_services", max_level=10)
 
     def get_unlocked_levels(self, module: str) -> list[int]:
+        """Return unlocked levels for a module."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -275,6 +316,26 @@ class DatabaseManager:
 
         return [r[0] for r in rows]
 
+    def get_max_unlocked_level(self, module: str) -> int:
+        """Return the highest unlocked level for a module."""
+        self.create_tables()
+        conn = self.connect()
+        cur = conn.cursor()
+
+        row = cur.execute(
+            """
+            SELECT COALESCE(MAX(level), 1)
+            FROM user_progress
+            WHERE module = ? AND is_unlocked = 1;
+            """,
+            (module,),
+        ).fetchone()
+
+        try:
+            return int(row[0]) if row and row[0] is not None else 1
+        except Exception:
+            return 1
+
     def mark_level_result(
         self,
         module: str,
@@ -282,8 +343,9 @@ class DatabaseManager:
         score: int,
         total: int,
         passed: bool,
-        max_level: int = 10
+        max_level: int = MAX_LEVELS
     ):
+        """Persist the result for a level and unlock the next if passed."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -340,6 +402,7 @@ class DatabaseManager:
     # QUESTIONS FETCH
     # ------------------------
     def get_questions_for_level(self, module: str, level: int) -> list[dict]:
+        """Fetch questions for a module and level as dicts."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -386,6 +449,7 @@ class DatabaseManager:
     # WORDS HELPERS
     # ------------------------
     def get_words_for_level(self, module: str, level: int) -> list[dict]:
+        """Fetch words for a module and level as dicts."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -403,6 +467,7 @@ class DatabaseManager:
         return [{"term": a, "definition": b, "example": c, "synonyms": d} for (a, b, c, d) in rows]
 
     def get_available_levels(self, module: str) -> list[int]:
+        """Return distinct levels available for a module."""
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -423,11 +488,7 @@ class DatabaseManager:
     # IMPORT HELPERS (BOOTSTRAP NEEDS THESE)
     # ------------------------
     def import_words_from_csv(self, module: str, csv_path):
-        """
-        medical_words.csv gibi dosyaları import eder.
-        Beklenen kolonlar: module(optional), level, term, definition, example, synonyms
-        module kolonu yoksa parametreden alır.
-        """
+        """Bulk import word rows from a CSV file."""
         self.create_tables()
         csv_path = Path(csv_path)
         if not csv_path.exists():
@@ -460,13 +521,16 @@ class DatabaseManager:
                 )
 
     def import_questions_from_folder(self, module: str, folder):
+        """Bulk import questions from a folder of CSV files."""
         self.create_tables()
         folder = Path(folder)
 
+        # ✅ CRITICAL FIX:
+        # Use the canonical internal keys everywhere.
         mapping = [
-            ("mcq.csv", "multiple choice"),
+            ("mcq.csv", "mcq"),
             ("tf.csv", "tf"),
-            ("fill_blank.csv", "fill-in-the-blank"),
+            ("fill_blank.csv", "fill_blank"),
             ("word_bank_gap.csv", "word_bank_gap"),
             ("dialogue_mcq.csv", "dialogue_mcq"),
         ]
@@ -478,6 +542,7 @@ class DatabaseManager:
             self._import_questions_csv(module=module, csv_path=path, default_qtype=qtype)
 
     def _import_questions_csv(self, module: str, csv_path, default_qtype: str):
+        """Import a single questions CSV file into the database."""
         self.create_tables()
         csv_path = Path(csv_path)
 

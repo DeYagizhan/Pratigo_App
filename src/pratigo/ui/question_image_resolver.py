@@ -1,3 +1,5 @@
+"""Resolve question image paths based on question type and index."""
+
 from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
@@ -5,6 +7,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class ImageRule:
+    """Image range rule for a question type."""
     start: int  # inclusive
     count: int  # how many images for this type
 

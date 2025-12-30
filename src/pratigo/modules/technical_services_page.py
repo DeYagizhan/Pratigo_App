@@ -1,4 +1,6 @@
-from pathlib import Path
+"""Module config wrapper for the Technical Services section."""
+
+from pratigo.core.module_registry import get_module_spec
 from pratigo.modules.module_page_base import BaseModulePage
 
 
@@ -18,14 +20,10 @@ class TechnicalServicesPage(BaseModulePage):
         go_home_callback=None,
         parent=None,
     ):
+        """Configure the Technical Services module page."""
         super().__init__(
             db=db,
-            module_key="technical_services",
-            module_display_name="Technical Services",
-            subtitle_text=(
-                "Practice English for home and auto technical problems through levels.\n"
-                "First, learn key terms, then test yourself with questions."
-            ),
+            module_spec=get_module_spec("technical_services"),
             go_back_callback=go_back_callback,
             audio=audio,
             open_settings_callback=open_settings_callback,
@@ -35,5 +33,3 @@ class TechnicalServicesPage(BaseModulePage):
             parent=parent,
         )
 
-        base = Path(__file__).resolve().parents[1]
-        _ = base / "assets" / "backgrounds" / "technical_bg.png"

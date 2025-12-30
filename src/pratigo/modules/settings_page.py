@@ -1,19 +1,21 @@
+"""Settings page for audio controls."""
+
 from __future__ import annotations
 
-from pathlib import Path
-
-from PyQt6.QtCore import Qt, QSize
-from PyQt6.QtGui import QPixmap, QIcon, QFont
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QPixmap, QFont
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
     QLabel,
-    QPushButton,
     QCheckBox,
     QHBoxLayout,
     QSlider,
     QSizePolicy,
 )
+
+from pratigo.core import paths
+from pratigo.ui.top_bar import TopBar
 
 
 class SettingsPage(QWidget):
@@ -21,64 +23,48 @@ class SettingsPage(QWidget):
     Settings:
     - Music on/off + volume
     - SFX on/off + volume
-    UI updated to match app design (top-left back, image title, mascot, rounded sliders).
+    Uses shared TopBar (single UI standard).
     """
 
-    def __init__(self, audio_manager, on_back, parent=None):
+    def __init__(self, audio_manager, on_back, get_avatar_path=None, parent=None):
+        """Initialize settings UI with audio state."""
         super().__init__(parent)
         self.audio = audio_manager
         self.on_back = on_back
+        self.get_avatar_path = get_avatar_path
 
-        # --- asset paths (relative, portable) ---
-        base_dir = Path(__file__).resolve().parents[1]  # .../src/pratigo
-        self._back_path = base_dir / "assets" / "topbar" / "topbar_back.png"
-        self._title_path = base_dir / "assets" / "settings" / "settings_text.png"
-        self._mascot_path = base_dir / "assets" / "mascot_skins" / "settings_skin.png"
+        assets_dir = paths.assets_dir()
+        self._title_path = assets_dir / "settings" / "settings_text.png"
+        self._mascot_path = assets_dir / "mascot_skins" / "settings_skin.png"
 
         self._build_ui()
         self._wire_signals()
 
-    # ---------------- UI ----------------
     def _build_ui(self):
-        self.setStyleSheet("background: #F6F0E6;")  # soft warm background like app
-
+        """Build the settings page layout and controls."""
+        # Let theme handle background. Keep transparent root.
         root = QVBoxLayout(self)
-        root.setContentsMargins(28, 22, 28, 22)
-        root.setSpacing(18)
+        root.setContentsMargins(18, 14, 18, 18)
+        root.setSpacing(14)
 
-        # --- top row (Back on the left) ---
-        top_row = QHBoxLayout()
-        top_row.setContentsMargins(0, 0, 0, 0)
-        top_row.setSpacing(10)
-
-        self.btn_back = QPushButton()
-        self.btn_back.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_back.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.btn_back.setStyleSheet(
-            "QPushButton { border: none; background: transparent; padding: 0px; }"
-            "QPushButton:hover { background: rgba(0,0,0,10); border-radius: 14px; }"
-            "QPushButton:pressed { background: rgba(0,0,0,18); border-radius: 14px; }"
+        # Shared TopBar
+        self.topbar = TopBar(
+            title="Pratigo",
+            on_back=self._back,
+            on_open_profile=None,         # Settings page doesn't need profile shortcut
+            on_open_settings=None,        # already in settings
+            on_logo_clicked=None,
+            get_avatar_path=self.get_avatar_path,
+            get_logo_path=None,
         )
-
-        back_pm = QPixmap(str(self._back_path)) if self._back_path.exists() else QPixmap()
-        if not back_pm.isNull():
-            self.btn_back.setIcon(QIcon(back_pm))
-            self.btn_back.setIconSize(back_pm.size())
-            self.btn_back.setFixedSize(back_pm.size())
-        else:
-            self.btn_back.setText("Back")
-            self.btn_back.setMinimumSize(120, 48)
-
-        top_row.addWidget(self.btn_back, 0, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        top_row.addStretch(1)
-        root.addLayout(top_row)
+        root.addWidget(self.topbar)
 
         # --- title (image centered) ---
         self.lbl_title = QLabel()
         self.lbl_title.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+
         title_pm = QPixmap(str(self._title_path)) if self._title_path.exists() else QPixmap()
         if not title_pm.isNull():
-            # keep original size for crisp look; scale down if extremely large
             max_w = 620
             if title_pm.width() > max_w:
                 title_pm = title_pm.scaledToWidth(max_w, Qt.TransformationMode.SmoothTransformation)
@@ -99,7 +85,7 @@ class SettingsPage(QWidget):
         main_row.setContentsMargins(0, 0, 0, 0)
         main_row.setSpacing(24)
 
-        # Left: controls container (rounded white card like profile)
+        # Left: controls container
         self.controls_card = QWidget()
         self.controls_card.setObjectName("ControlsCard")
         self.controls_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -107,8 +93,8 @@ class SettingsPage(QWidget):
         self.controls_card.setStyleSheet(
             """
             QWidget#ControlsCard {
-                background: rgba(255,255,255,235);
-                border-radius: 26px;
+                background: transparent;
+                border: none;
             }
             QLabel { color: #111; }
             """
@@ -118,7 +104,6 @@ class SettingsPage(QWidget):
         card.setContentsMargins(26, 22, 26, 22)
         card.setSpacing(18)
 
-        # playful-ish font (fallback safe)
         ui_font = QFont("Comic Sans MS", 12)
         ui_font.setBold(True)
 
@@ -162,7 +147,6 @@ class SettingsPage(QWidget):
 
         card.addLayout(music_row)
 
-        # Divider spacing
         card.addSpacing(6)
 
         # SFX toggle
@@ -197,7 +181,6 @@ class SettingsPage(QWidget):
 
         mascot_pm = QPixmap(str(self._mascot_path)) if self._mascot_path.exists() else QPixmap()
         if not mascot_pm.isNull():
-            # Scale nicely for the page
             target_w = 420
             mascot_pm = mascot_pm.scaledToWidth(target_w, Qt.TransformationMode.SmoothTransformation)
             self.lbl_mascot.setPixmap(mascot_pm)
@@ -208,6 +191,7 @@ class SettingsPage(QWidget):
         root.addStretch(1)
 
     def _style_slider(self, slider: QSlider):
+        """Apply the shared style to a slider widget."""
         slider.setFixedHeight(36)
         slider.setStyleSheet(
             """
@@ -239,29 +223,38 @@ class SettingsPage(QWidget):
             """
         )
 
-    # ---------------- signals ----------------
     def _wire_signals(self):
-        self.btn_back.clicked.connect(self._back)
+        """Connect UI signals to audio handlers."""
         self.chk_music.stateChanged.connect(self._on_music_toggle)
         self.chk_sfx.stateChanged.connect(self._on_sfx_toggle)
         self.sld_music.valueChanged.connect(self._on_music_volume)
         self.sld_sfx.valueChanged.connect(self._on_sfx_volume)
 
-    # ---------------- logic ----------------
     def _on_music_toggle(self, *_):
+        """Handle music enable/disable toggle."""
         self.audio.play_click()
         self.audio.set_music_enabled(self.chk_music.isChecked())
 
     def _on_sfx_toggle(self, *_):
+        """Handle sound effects enable/disable toggle."""
         self.audio.play_click()
         self.audio.set_sfx_enabled(self.chk_sfx.isChecked())
 
     def _on_music_volume(self, value: int):
+        """Handle music volume slider updates."""
         self.audio.set_music_volume(value / 100.0)
 
     def _on_sfx_volume(self, value: int):
+        """Handle SFX volume slider updates."""
         self.audio.set_sfx_volume(value / 100.0)
 
     def _back(self):
+        """Navigate back to the previous page."""
         self.audio.play_click()
         self.on_back()
+
+    def showEvent(self, event):
+        """Refresh the TopBar avatar when the page is shown."""
+        super().showEvent(event)
+        if hasattr(self, "topbar") and self.topbar:
+            self.topbar.refresh_avatar()

@@ -290,6 +290,67 @@ class QuestionsPage(QWidget):
             return "tf"
         return qt
 
+    def _normalize_option_key(self, option_value: str | None) -> str:
+        """Normalize MCQ correct-option values (a/1/option_a) to `option_*`."""
+        raw = (option_value or "").strip().lower()
+        if not raw:
+            return ""
+
+        if raw in {"a", "b", "c", "d"}:
+            return f"option_{raw}"
+
+        if raw in {"1", "2", "3", "4"}:
+            return f"option_{chr(ord('a') + int(raw) - 1)}"
+
+        if raw.startswith("option_"):
+            suffix = raw.rsplit("_", 1)[-1]
+            if suffix in {"a", "b", "c", "d"}:
+                return f"option_{suffix}"
+            if suffix in {"1", "2", "3", "4"}:
+                return f"option_{chr(ord('a') + int(suffix) - 1)}"
+
+        return ""
+
+    def _normalize_answer_text(self, value: str | None) -> str:
+        """Normalize answer text so quote variants/spacing do not break matching."""
+        text = (value or "").strip().lower()
+        if not text:
+            return ""
+        text = text.replace("“", '"').replace("”", '"').replace("’", "'")
+        text = " ".join(text.split())
+        if len(text) >= 2 and text[0] == text[-1] and text[0] in {'"', "'"}:
+            text = text[1:-1].strip()
+        return text
+
+    def _resolve_mcq_correct(self) -> tuple[str, str]:
+        """Resolve current MCQ correct option as (normalized_key, display_text)."""
+        raw_correct = (
+            self.current_question.get("correct_option")
+            or self.current_question.get("correct_answer")
+            or ""
+        )
+        correct_key = self._normalize_option_key(raw_correct)
+        correct_text = ""
+        normalized_raw = self._normalize_answer_text(raw_correct)
+
+        for b in self.option_buttons:
+            btn_key = self._normalize_option_key(b.property("opt_key"))
+            btn_text = b.text() or ""
+
+            if correct_key and btn_key == correct_key:
+                correct_text = btn_text
+                break
+
+            if (not correct_key) and normalized_raw and self._normalize_answer_text(btn_text) == normalized_raw:
+                correct_key = btn_key
+                correct_text = btn_text
+                break
+
+        if not correct_text:
+            correct_text = (raw_correct or "").strip()
+
+        return correct_key, correct_text
+
     def _build_img_index_map_for_level(self, stable_questions: list[dict]):
         """Build a map of question id to image index for each type."""
         self._img_index_map = {}
@@ -1049,7 +1110,7 @@ class QuestionsPage(QWidget):
         self.question_label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         # This fixes "missing questions" (label can expand instead of getting squeezed)
         self.question_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        main.addWidget(self.question_label, 1)
+        main.addWidget(self.question_label, 1, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
 
         # OPTIONS GRID
         self.options_grid = QGridLayout()
@@ -1427,20 +1488,23 @@ class QuestionsPage(QWidget):
 
     def handle_option_click(self, btn: QPushButton):
         """Handle a multiple-choice option click."""
-        chosen_key = btn.property("opt_key")
-        correct_key = (self.current_question.get("correct_option") or "").strip().lower()
+        chosen_key = self._normalize_option_key(btn.property("opt_key"))
+        correct_key, correct_text = self._resolve_mcq_correct()
         explanation = self.current_question.get("explanation") or ""
-
-        correct_text = ""
-        for b in self.option_buttons:
-            if (b.property("opt_key") or "") == correct_key:
-                correct_text = b.text()
-                break
 
         for b in self.option_buttons:
             b.setEnabled(False)
 
-        if chosen_key == correct_key:
+        is_correct = False
+        if correct_key:
+            is_correct = (chosen_key == correct_key)
+        else:
+            is_correct = (
+                self._normalize_answer_text(btn.text())
+                == self._normalize_answer_text(correct_text)
+            )
+
+        if is_correct:
             self.score += 1
             self._play_correct()
             btn.setStyleSheet(self._css_correct)

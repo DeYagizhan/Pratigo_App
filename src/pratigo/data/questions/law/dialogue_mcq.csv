@@ -1,119 +1,119 @@
-module,level,question_type,dialogue,question,option_a,option_b,option_c,option_d,correct_option,explanation
-law,1,dialogue_mcq,"Client: I need help understanding this agreement.
-Lawyer: Sure, I can give you __________ and explain each part clearly.",What is the most suitable phrase to complete the lawyerâ€™s response?,legal advice,a ticket,medical treatment,a job offer,option_a,"Lawyers provide legal advice, not medical treatment or tickets."
-law,1,dialogue_mcq,"Clerk: Your case will be heard tomorrow.
+module;level;question_type;dialogue;question;option_a;option_b;option_c;option_d;correct_option;explanation
+law;1;dialogue_mcq;"Client: I need help understanding this agreement.
+Lawyer: Sure, I can give you __________ and explain each part clearly.";What is the most suitable phrase to complete the lawyer’s response?;legal advice;a ticket;medical treatment;a job offer;option_a;Lawyers provide legal advice, not medical treatment or tickets.
+law;1;dialogue_mcq;"Clerk: Your case will be heard tomorrow.
 Client: Where should I go?
-Clerk: You must come to the __________ at 9 a.m.",Which option correctly completes the dialogue?,restaurant,court,bank,hospital,option_b,"Legal cases are held in the court, not in a bank or restaurant."
-law,1,dialogue_mcq,"Business Owner: We want to work together, but we need something written.
-Consultant: Yes, we should create a __________ that explains the terms.",What document is needed here?,contract,ticket,message,invitation,option_a,A contract is a written agreement between two or more parties.
-law,1,dialogue_mcq,"Judge: Please stay calm while I make my decision.
+Clerk: You must come to the __________ at 9 a.m.";Which option correctly completes the dialogue?;restaurant;court;bank;hospital;option_b;Legal cases are held in the court, not in a bank or restaurant.
+law;1;dialogue_mcq;"Business Owner: We want to work together, but we need something written.
+Consultant: Yes, we should create a __________ that explains the terms.";What document is needed here?;contract;ticket;message;invitation;option_a;A contract is a written agreement between two or more parties.
+law;1;dialogue_mcq;"Judge: Please stay calm while I make my decision.
 Defendant: Yes, Your Honor.
-Judge: After reviewing the evidence, I will announce the final __________.",What is the judge going to announce?,snack,holiday,verdict,gift,option_c,"A judge gives a verdict, which is the final decision in a case."
-law,2,dialogue_mcq,"Police Officer: We found several photos at the scene.
+Judge: After reviewing the evidence, I will announce the final __________.";What is the judge going to announce?;snack;holiday;verdict;gift;option_c;A judge gives a verdict, which is the final decision in a case.
+law;2;dialogue_mcq;"Police Officer: We found several photos at the scene.
 Attorney: Good. This will help the jury understand what happened.
 Police Officer: So, should we present them during the trial?
-Attorney: __________________________.",Which reply fits best?,"â€œYes, they are important evidence for the case.â€","â€œNo, we should hide them from everyone.â€",â€œLetâ€™s use them to decorate the office.â€,â€œWe donâ€™t need anything for the trial.â€,option_a,"Photos from the scene are evidence, which should be shown during the trial."
-law,2,dialogue_mcq,"Judge: The person sitting on the left side is the one accused of the crime.
+Attorney: __________________________.";Which reply fits best?;“Yes, they are important evidence for the case.”;“No, we should hide them from everyone.”;“Let’s use them to decorate the office.”;“We don’t need anything for the trial.”;option_a;Photos from the scene are evidence, which should be shown during the trial.
+law;2;dialogue_mcq;"Judge: The person sitting on the left side is the one accused of the crime.
 Visitor: Oh, I see. Who will defend him in the trial?
-Judge: __________________________.",Choose the most suitable response.,â€œThe defendant will have an attorney to represent him.â€,â€œThe witness will decide the punishment.â€,â€œThe police officer will buy him lunch.â€,â€œThe jury will clean the courtroom.â€,option_a,A defendant is represented by an attorney in court.
-law,2,dialogue_mcq,"Reporter: What happened in the neighborhood last night?
+Judge: __________________________.";Choose the most suitable response.;“The defendant will have an attorney to represent him.”;“The witness will decide the punishment.”;“The police officer will buy him lunch.”;“The jury will clean the courtroom.”;option_a;A defendant is represented by an attorney in court.
+law;2;dialogue_mcq;"Reporter: What happened in the neighborhood last night?
 Police Detective: There was a serious incident.
 Reporter: Are you calling it a crime?
-Police Detective: __________________________.",Which answer fits naturally?,"â€œYes, it was a crime, and we are investigating it.â€","â€œNo, it was just a party invitation.â€",â€œI don't know what a crime means.â€,â€œWe donâ€™t talk to reporters ever.â€,option_a,The detective confirms that the event is officially considered a crime.
-law,2,dialogue_mcq,"Attorney: We need someone who actually saw what happened.
+Police Detective: __________________________.";Which answer fits naturally?;“Yes, it was a crime, and we are investigating it.”;“No, it was just a party invitation.”;“I don't know what a crime means.”;“We don’t talk to reporters ever.”;option_a;The detective confirms that the event is officially considered a crime.
+law;2;dialogue_mcq;"Attorney: We need someone who actually saw what happened.
 Client: I think my neighbor was there.
-Attorney: __________________________.",Select the most appropriate continuation.,"â€œGreat, they can be a witness in the case.â€","â€œGreat, they can be the judge.â€","â€œGreat, they can clean the courtroom.â€","â€œGreat, they can arrest the police.â€",option_a,A person who observed the event can serve as a witness.
-law,3,dialogue_mcq,"Detective: We interviewed three people, but only one of them might be connected to the case.
+Attorney: __________________________.";Select the most appropriate continuation.;“Great, they can be a witness in the case.”;“Great, they can be the judge.”;“Great, they can clean the courtroom.”;“Great, they can arrest the police.”;option_a;A person who observed the event can serve as a witness.
+law;3;dialogue_mcq;"Detective: We interviewed three people, but only one of them might be connected to the case.
 Officer: Do we know who it is?
-Detective: Yes, the main __________ is a man who was seen near the building.",Which option correctly completes the detectiveâ€™s answer?,jury,suspect,verdict,attorney,option_b,A suspect is someone who may be involved in a crime.
-law,3,dialogue_mcq,"Lawyer: We need to prepare all documents before the trial tomorrow.
+Detective: Yes, the main __________ is a man who was seen near the building.";Which option correctly completes the detective’s answer?;jury;suspect;verdict;attorney;option_b;A suspect is someone who may be involved in a crime.
+law;3;dialogue_mcq;"Lawyer: We need to prepare all documents before the trial tomorrow.
 Assistant: What should I focus on first?
-Lawyer: __________________________.",Choose the line that best continues the dialogue.,â€œStart collecting all the evidence we will present.â€,â€œLetâ€™s cook something for lunch.â€,â€œForget the case; itâ€™s already finished.â€,â€œWe should cancel the court.â€,option_a,"During a trial, preparing evidence is the first key task."
-law,3,dialogue_mcq,"Judge: After reviewing all arguments and facts, I am ready to announce the decision.
+Lawyer: __________________________.";Choose the line that best continues the dialogue.;“Start collecting all the evidence we will present.”;“Let’s cook something for lunch.”;"“Forget the case; it’s already finished.”";“We should cancel the court.”;option_a;During a trial, preparing evidence is the first key task.
+law;3;dialogue_mcq;"Judge: After reviewing all arguments and facts, I am ready to announce the decision.
 Clerk: Yes, Your Honor. Everyone is waiting.
-Judge: __________________________.",What is the judge likely to say next?,â€œThe defendant is now the new lawyer.â€,â€œThe verdict will be delivered in a few moments.â€,â€œPlease bring me a contract to sign.â€,â€œLet's choose a new jury now.â€,option_b,"After evaluating a case, a judge announces the verdict."
-law,3,dialogue_mcq,"Reporter: The jury took a long time today. What happened inside?
+Judge: __________________________.";What is the judge likely to say next?;“The defendant is now the new lawyer.”;“The verdict will be delivered in a few moments.”;“Please bring me a contract to sign.”;“Let's choose a new jury now.”;option_b;After evaluating a case, a judge announces the verdict.
+law;3;dialogue_mcq;"Reporter: The jury took a long time today. What happened inside?
 Lawyer: They were discussing all the __________ presented during the trial.
-Reporter: That explains the delay. They wanted to be careful.",Which option completes the meaning correctly?,evidence,suspects,contracts,salaries,option_a,The jury reviews and discusses evidence before reaching a verdict.
-law,4,dialogue_mcq,"Prosecutor: We believe the defendant planned the incident.
+Reporter: That explains the delay. They wanted to be careful.";Which option completes the meaning correctly?;evidence;suspects;contracts;salaries;option_a;The jury reviews and discusses evidence before reaching a verdict.
+law;4;dialogue_mcq;"Prosecutor: We believe the defendant planned the incident.
 Reporter: How will you prove that in court?
-Prosecutor: We will rely on the witnessâ€™s detailed __________ during the trial.",Which option completes the meaning correctly?,sentence,defense,testimony,contract,option_c,A testimony is a witness's spoken statement used as evidence in court.
-law,4,dialogue_mcq,"Defense Attorney: The prosecution is presenting strong arguments today.
+Prosecutor: We will rely on the witness’s detailed __________ during the trial.";Which option completes the meaning correctly?;sentence;defense;testimony;contract;option_c;A testimony is a witness's spoken statement used as evidence in court.
+law;4;dialogue_mcq;"Defense Attorney: The prosecution is presenting strong arguments today.
 Assistant: Should we prepare a different strategy?
-Defense Attorney: __________________________.",Choose the best continuation.,"â€œYes, we must review all evidence again before the next session.â€",â€œLet's leave the courtroom and go shopping.â€,â€œWe should replace the judge immediately.â€,â€œWe donâ€™t need any preparation at all.â€,option_a,This response matches a realistic defense strategy during a legal case.
-law,4,dialogue_mcq,"Judge: The arguments from both sides have been heard.
+Defense Attorney: __________________________.";Choose the best continuation.;“Yes, we must review all evidence again before the next session.”;“Let's leave the courtroom and go shopping.”;“We should replace the judge immediately.”;“We don’t need any preparation at all.”;option_a;This response matches a realistic defense strategy during a legal case.
+law;4;dialogue_mcq;"Judge: The arguments from both sides have been heard.
 Court Clerk: Should we bring the defendant back in?
-Judge: __________________________.",What is the judge most likely to say in this context?,"â€œYes, it's time to announce the sentence.â€","â€œNo, please prepare a lunch menu.â€",â€œLet the prosecution leave early.â€,â€œCall the jury for cleaning duty.â€,option_a,"After arguments are heard, the sentence is often announced."
-law,4,dialogue_mcq,"Prosecution Lawyer: We believe we have enough proof to convince the court.
-Defense Lawyer: Then we must ensure our arguments are clear, or the __________ will not be in our favor.",Which option fits the meaning best?,judge,sentence,testimony,witness,option_a,The judge decides based on the arguments and evidence presented.
-law,5,dialogue_mcq,"Police Officer: The suspect was caught stealing expensive items from the store.
+Judge: __________________________.";What is the judge most likely to say in this context?;“Yes, it's time to announce the sentence.”;“No, please prepare a lunch menu.”;“Let the prosecution leave early.”;“Call the jury for cleaning duty.”;option_a;After arguments are heard, the sentence is often announced.
+law;4;dialogue_mcq;"Prosecution Lawyer: We believe we have enough proof to convince the court.
+Defense Lawyer: Then we must ensure our arguments are clear, or the __________ will not be in our favor.";Which option fits the meaning best?;judge;sentence;testimony;witness;option_a;The judge decides based on the arguments and evidence presented.
+law;5;dialogue_mcq;"Police Officer: The suspect was caught stealing expensive items from the store.
 Shop Owner: That sounds serious. What type of offense is it?
-Police Officer: It is classified as a __________ under state law.",Which option completes the meaning accurately?,misdemeanor,appeal,felony,jurisdiction,option_c,"Theft of high-value property is legally a felony, not a misdemeanor."
-law,5,dialogue_mcq,"Client: The judge made a decision, but I believe it was unfair.
+Police Officer: It is classified as a __________ under state law.";Which option completes the meaning accurately?;misdemeanor;appeal;felony;jurisdiction;option_c;Theft of high-value property is legally a felony, not a misdemeanor.
+law;5;dialogue_mcq;"Client: The judge made a decision, but I believe it was unfair.
 Attorney: __________________________.
-Client: Really? That gives me hope.",Which response fits best?,â€œYou can file an appeal and request a higher court to review the case.â€,â€œYou should ignore the court forever.â€,â€œLet's pretend the decision never happened.â€,â€œThere is no legal action you can take.â€,option_a,Filing an appeal is the correct legal option after an unfair decision.
-law,5,dialogue_mcq,"Journalist: Why canâ€™t this case be handled in our city court?
+Client: Really? That gives me hope.";Which response fits best?;“You can file an appeal and request a higher court to review the case.”;“You should ignore the court forever.”;“Let's pretend the decision never happened.”;“There is no legal action you can take.”;option_a;Filing an appeal is the correct legal option after an unfair decision.
+law;5;dialogue_mcq;"Journalist: Why can’t this case be handled in our city court?
 Law Professor: Because the court here does not have the legal authority to hear it.
 Journalist: So what determines that?
-Law Professor: __________________________.",What explanation completes the meaning correctly?,â€œThe crime decides who the judge is.â€,â€œThe jury chooses the location.â€,â€œThe law defines the courtâ€™s jurisdiction.â€,â€œAny court can take any case.â€,option_c,Jurisdiction defines which court can hear which type of case.
-law,5,dialogue_mcq,"Defense Attorney: The prosecution has very weak __________.
+Law Professor: __________________________.";What explanation completes the meaning correctly?;“The crime decides who the judge is.”;“The jury chooses the location.”;“The law defines the court’s jurisdiction.”;“Any court can take any case.”;option_c;Jurisdiction defines which court can hear which type of case.
+law;5;dialogue_mcq;"Defense Attorney: The prosecution has very weak __________.
 Assistant: That could help us win the case.
-Defense Attorney: Yes, the judge needs strong facts to support a conviction.",Which option fits the meaning?,evidence,appeal,felony,jurisdiction,option_a,Weak evidence makes it difficult for the prosecution to prove guilt.
-law,6,dialogue_mcq,"Journalist: Who started the lawsuit in this case?
-Court Clerk: The person filing the complaint is the __________.",Which option completes the meaning accurately?,defendant,plaintiff,judge,attorney,option_b,The plaintiff is the party who initiates a lawsuit.
-law,6,dialogue_mcq,"Client: I donâ€™t want to go through a long and stressful court process.
+Defense Attorney: Yes, the judge needs strong facts to support a conviction.";Which option fits the meaning?;evidence;appeal;felony;jurisdiction;option_a;Weak evidence makes it difficult for the prosecution to prove guilt.
+law;6;dialogue_mcq;"Journalist: Who started the lawsuit in this case?
+Court Clerk: The person filing the complaint is the __________.";Which option completes the meaning accurately?;defendant;plaintiff;judge;attorney;option_b;The plaintiff is the party who initiates a lawsuit.
+law;6;dialogue_mcq;"Client: I don’t want to go through a long and stressful court process.
 Lawyer: __________________________.
-Client: That sounds faster and simpler.",Choose the best continuation.,â€œThen we should consider arbitration instead of litigation.â€,â€œLetâ€™s file ten more lawsuits.â€,â€œYou must argue your own case without a lawyer.â€,â€œThe only option is to stay home.â€,option_a,Arbitration is an alternative to long and costly litigation.
-law,6,dialogue_mcq,"Defense Attorney: The two sides are willing to talk.
-Mediator: Thatâ€™s good news. Do you think they can avoid going to trial?
-Defense Attorney: __________________________.",What reply fits logically?,"â€œYes, they might reach a settlement soon.â€","â€œYes, they will choose a new judge.â€","â€œNo, they want to start a criminal investigation.â€","â€œNo, they must both leave the country.â€",option_a,A settlement allows both parties to resolve the case without going to trial.
-law,6,dialogue_mcq,"Judge: The defendant says the agreement was broken by the other party.
+Client: That sounds faster and simpler.";Choose the best continuation.;“Then we should consider arbitration instead of litigation.”;“Let’s file ten more lawsuits.”;“You must argue your own case without a lawyer.”;“The only option is to stay home.”;option_a;Arbitration is an alternative to long and costly litigation.
+law;6;dialogue_mcq;"Defense Attorney: The two sides are willing to talk.
+Mediator: That’s good news. Do you think they can avoid going to trial?
+Defense Attorney: __________________________.";What reply fits logically?;“Yes, they might reach a settlement soon.”;“Yes, they will choose a new judge.”;“No, they want to start a criminal investigation.”;“No, they must both leave the country.”;option_a;A settlement allows both parties to resolve the case without going to trial.
+law;6;dialogue_mcq;"Judge: The defendant says the agreement was broken by the other party.
 Attorney: If that is true, the __________ has the right to seek compensation.
-Judge: Then we must examine all documents carefully.",Which option fits the meaning best?,settlement,plaintiff,arbitration,jury,option_b,"If the defendant accuses the other party of breaking an agreement, the plaintiff may seek compensation depending on the situation."
-law,7,dialogue_mcq,"Defense Attorney: The prosecution must show strong evidence if they want to win.
+Judge: Then we must examine all documents carefully.";Which option fits the meaning best?;settlement;plaintiff;arbitration;jury;option_b;If the defendant accuses the other party of breaking an agreement, the plaintiff may seek compensation depending on the situation.
+law;7;dialogue_mcq;"Defense Attorney: The prosecution must show strong evidence if they want to win.
 Law Student: Why is that?
-Defense Attorney: Because the __________ is on them in this case.",Which option completes the meaning correctly?,statute,burden of proof,appeal court,legal precedent,option_b,The burden of proof determines which side must prove its argument.
-law,7,dialogue_mcq,"Witness: The attorney asked me many difficult questions today.
+Defense Attorney: Because the __________ is on them in this case.";Which option completes the meaning correctly?;statute;burden of proof;appeal court;legal precedent;option_b;The burden of proof determines which side must prove its argument.
+law;7;dialogue_mcq;"Witness: The attorney asked me many difficult questions today.
 Friend: Why did they do that?
-Witness: __________________________.",Choose the most logical continuation.,â€œIt was a cross-examination to test whether my statements were reliable.â€,â€œThey needed me to write a new statute.â€,â€œThey wanted me to choose the next jury.â€,â€œThey asked me to decide the verdict myself.â€,option_a,Cross-examination tests the witnessâ€™s credibility.
-law,7,dialogue_mcq,"Judge: This case is similar to one we ruled on last year.
+Witness: __________________________.";Choose the most logical continuation.;“It was a cross-examination to test whether my statements were reliable.”;“They needed me to write a new statute.”;“They wanted me to choose the next jury.”;“They asked me to decide the verdict myself.”;option_a;Cross-examination tests the witness’s credibility.
+law;7;dialogue_mcq;"Judge: This case is similar to one we ruled on last year.
 Clerk: Should we review that decision again?
-Judge: __________________________.",What is the judge most likely to say?,"â€œYes, we must follow the legal precedent when making our decision.â€","â€œYes, we must rewrite the entire statute today.â€","â€œNo, we must ignore all previous rulings.â€","â€œNo, the appeal court will cook lunch for us.â€",option_a,A legal precedent guides future rulings on similar cases.
-law,7,dialogue_mcq,"Reporter: The decision was changed. Why did that happen?
-Law Professor: Because the __________ reviewed the case and found errors in the original ruling.",Which option fits the meaning?,statute,witness,appeal court,burden of proof,option_c,An appeal court reviews and may change lower court decisions.
-law,8,dialogue_mcq,"Business Owner: The company damaged our property. Can we hold them responsible?
-Attorney: Yes, they may have legal __________ for the damage.",Which option completes the meaning correctly?,tort,injunction,liability,affidavit,option_c,Liability means being legally responsible for harm or damages.
-law,8,dialogue_mcq,"Client: The other company refused to follow the written agreement.
+Judge: __________________________.";What is the judge most likely to say?;“Yes, we must follow the legal precedent when making our decision.”;“Yes, we must rewrite the entire statute today.”;“No, we must ignore all previous rulings.”;“No, the appeal court will cook lunch for us.”;option_a;A legal precedent guides future rulings on similar cases.
+law;7;dialogue_mcq;"Reporter: The decision was changed. Why did that happen?
+Law Professor: Because the __________ reviewed the case and found errors in the original ruling.";Which option fits the meaning?;statute;witness;appeal court;burden of proof;option_c;An appeal court reviews and may change lower court decisions.
+law;8;dialogue_mcq;"Business Owner: The company damaged our property. Can we hold them responsible?
+Attorney: Yes, they may have legal __________ for the damage.";Which option completes the meaning correctly?;tort;injunction;liability;affidavit;option_c;Liability means being legally responsible for harm or damages.
+law;8;dialogue_mcq;"Client: The other company refused to follow the written agreement.
 Lawyer: That sounds serious.
 Client: What can we do now?
-Lawyer: __________________________.",Choose the best continuation.,â€œWe can file a claim for breach of contract.â€,â€œWe should let them write the contract again.â€,â€œWe must destroy all documents immediately.â€,â€œWe should ask them to choose a new judge.â€,a,Not following an agreement is a breach of contract.
-law,8,dialogue_mcq,"Judge: The witness cannot be here today.
+Lawyer: __________________________.";Choose the best continuation.;“We can file a claim for breach of contract.”;“We should let them write the contract again.”;“We must destroy all documents immediately.”;“We should ask them to choose a new judge.”;option_a;Not following an agreement is a breach of contract.
+law;8;dialogue_mcq;"Judge: The witness cannot be here today.
 Attorney: We still need their statement.
-Judge: __________________________.",What reply makes the best sense?,â€œThen submit the affidavit they signed last week.â€,â€œAsk the witness to write a statute.â€,â€œWe can treat the witness as the judge now.â€,â€œLet's continue without any documentation.â€,a,An affidavit is a sworn written statement used when a witness cannot attend.
-law,8,dialogue_mcq,"Reporter: The court ordered the company to stop all advertising immediately.
+Judge: __________________________.";What reply makes the best sense?;“Then submit the affidavit they signed last week.”;“Ask the witness to write a statute.”;“We can treat the witness as the judge now.”;“Let's continue without any documentation.”;option_a;An affidavit is a sworn written statement used when a witness cannot attend.
+law;8;dialogue_mcq;"Reporter: The court ordered the company to stop all advertising immediately.
 Law Professor: That is because the judge issued an __________.
-Reporter: I see. So they cannot continue that action.",Which option fits the meaning best?,injunction,tort,liability,affidavit,a,An injunction is a court order requiring someone to stop doing something.
-law,9,dialogue_mcq,"Citizen: I believe this new law violates my freedom of speech. What can I do?
-Attorney: You can challenge it in court, and the judges may use __________ to evaluate whether the law is constitutional.",Which option completes the meaning accurately?,procedural fairness,judicial review,burden of persuasion,admissible evidence,b,Judicial review is the courtâ€™s authority to evaluate if a law violates constitutional rights.
-law,9,dialogue_mcq,"Professor: In any legal process, both sides must be treated equally.
+Reporter: I see. So they cannot continue that action.";Which option fits the meaning best?;injunction;tort;liability;affidavit;option_a;An injunction is a court order requiring someone to stop doing something.
+law;9;dialogue_mcq;"Citizen: I believe this new law violates my freedom of speech. What can I do?
+Attorney: You can challenge it in court, and the judges may use __________ to evaluate whether the law is constitutional.";Which option completes the meaning accurately?;procedural fairness;judicial review;burden of persuasion;admissible evidence;option_b;Judicial review is the court’s authority to evaluate if a law violates constitutional rights.
+law;9;dialogue_mcq;"Professor: In any legal process, both sides must be treated equally.
 Student: Even if one side has stronger evidence?
-Professor: __________________________.",Choose the best continuation.,"â€œYes, because procedural fairness ensures the process remains unbiased.â€","â€œNo, fairness does not matter when evidence is strong.â€","â€œYes, but only if the judge likes the defendant.â€","â€œNo, equality is not required when witnesses disagree.â€",a,"
+Professor: __________________________.";Choose the best continuation.;“Yes, because procedural fairness ensures the process remains unbiased.”;“No, fairness does not matter when evidence is strong.”;“Yes, but only if the judge likes the defendant.”;“No, equality is not required when witnesses disagree.”;option_a;"
 
 Procedural fairness ensures neutrality regardless of the strength of evidence."
-law,9,dialogue_mcq,"Judge: Before we allow this document in court, we must determine if it meets the legal requirements.
-Attorney: And if it doesnâ€™t?
-Judge: __________________________.",What is the most logical continuation?,â€œThen it cannot be treated as admissible evidence.â€,â€œThen the defendant becomes the judge.â€,â€œThen we must rewrite the constitution.â€,â€œThen the witness will decide the verdict.â€,a,"Courts only allow admissible evidence, which meets legal standards."
-law,9,dialogue_mcq,"Attorney: The prosecution thinks their argument is strong, but they still must convince the jury.
+law;9;dialogue_mcq;"Judge: Before we allow this document in court, we must determine if it meets the legal requirements.
+Attorney: And if it doesn’t?
+Judge: __________________________.";What is the most logical continuation?;“Then it cannot be treated as admissible evidence.”;“Then the defendant becomes the judge.”;“Then we must rewrite the constitution.”;“Then the witness will decide the verdict.”;option_a;Courts only allow admissible evidence, which meets legal standards.
+law;9;dialogue_mcq;"Attorney: The prosecution thinks their argument is strong, but they still must convince the jury.
 Legal Assistant: So what exactly do they need to meet?
-Attorney: They must satisfy the required __________ for this type of case.",Which option fits the meaning best?,judicial review,burden of persuasion,constitutional rights,procedural delay,b,"The burden of persuasion refers to how convincing the argument must be (e.g., beyond reasonable doubt)."
-law,10,dialogue_mcq,"Law Student: The court changed its decision after reviewing the previous cases. Why?
-Professor: Because the earlier decision was a __________________________.",Choose the best completion.,constitutional interpretation,precedent-setting ruling,evidentiary requirement,legislative vote,b,A precedent-setting ruling influences future decisions and can require a court to revise its view.
-law,10,dialogue_mcq,"Senator: This bill is being misunderstood by the public.
+Attorney: They must satisfy the required __________ for this type of case.";Which option fits the meaning best?;judicial review;burden of persuasion;constitutional rights;procedural delay;option_b;The burden of persuasion refers to how convincing the argument must be (e.g., beyond reasonable doubt).
+law;10;dialogue_mcq;"Law Student: The court changed its decision after reviewing the previous cases. Why?
+Professor: Because the earlier decision was a __________________________.";Choose the best completion.;constitutional interpretation;precedent-setting ruling;evidentiary requirement;legislative vote;option_b;A precedent-setting ruling influences future decisions and can require a court to revise its view.
+law;10;dialogue_mcq;"Senator: This bill is being misunderstood by the public.
 Advisor: Should we clarify it before the next hearing?
-Senator: __________________________.",Select the most logical continuation.,"â€œYes, we must clearly explain the legislative intent behind it.â€","â€œNo, we should let the courts rewrite it.â€","â€œYes, but only the judge may speak about it.â€","â€œNo, the jury will decide the new law.â€",a,Legislative intent explains what lawmakers meant when creating the law.
-law,10,dialogue_mcq,"Judge: The attorneys disagree on how the constitution applies to this case.
+Senator: __________________________.";Select the most logical continuation.;“Yes, we must clearly explain the legislative intent behind it.”;“No, we should let the courts rewrite it.”;“Yes, but only the judge may speak about it.”;“No, the jury will decide the new law.”;option_a;Legislative intent explains what lawmakers meant when creating the law.
+law;10;dialogue_mcq;"Judge: The attorneys disagree on how the constitution applies to this case.
 Research Clerk: Should we examine previous interpretations?
-Judge: __________________________.",Which reply fits best?,"â€œYes, we need constitutional interpretation to guide our ruling.â€","â€œNo, constitutional rights do not apply to anyone.â€","â€œYes, but only the witnesses can decide.â€","â€œNo, interpretations are irrelevant to courts.â€",a,Constitutional interpretation determines how the constitution applies to specific cases.
-law,10,dialogue_mcq,"Reporter: The officer is being sued, but the court rejected the case immediately. Why?
+Judge: __________________________.";Which reply fits best?;“Yes, we need constitutional interpretation to guide our ruling.”;“No, constitutional rights do not apply to anyone.”;“Yes, but only the witnesses can decide.”;“No, interpretations are irrelevant to courts.”;option_a;Constitutional interpretation determines how the constitution applies to specific cases.
+law;10;dialogue_mcq;"Reporter: The officer is being sued, but the court rejected the case immediately. Why?
 Legal Analyst: Because the officer was performing official duties, and the law grants __________ in such situations.
-Reporter: So they cannot be held personally liable?",Which option completes the meaning?,legal immunity,legislative intent,precedent-setting authority,evidentiary standards,a,Legal immunity protects officials from lawsuits when acting within their lawful authority.
+Reporter: So they cannot be held personally liable?";Which option completes the meaning?;legal immunity;legislative intent;precedent-setting authority;evidentiary standards;option_a;Legal immunity protects officials from lawsuits when acting within their lawful authority.

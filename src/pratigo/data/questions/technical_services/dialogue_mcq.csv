@@ -137,7 +137,7 @@ Electrical Engineer: Then we need to stabilize voltage levels immediately.",Choo
 technical_services,9,dialogue_mcq,"Lead Engineer: The entire production line shut down for the third time this week.
 Diagnostics Specialist: Have we identified the source yet?
 Lead Engineer: ______
-Diagnostics Specialist: Then isolating that component should prevent further interruptions.",Select the option that best completes the meaning.,The technicians want to repaint the workshop.,We think the shutdown happened because of high room temperature.,I believe the machines are just tired from constant use.,"es, systemic fault isolation revealed a critical failure point in the central module.",option_d,"Systemic fault isolation is used to locate the exact malfunction source, while a critical failure point explains repeated full-line shutdowns."
+Diagnostics Specialist: Then isolating that component should prevent further interruptions.",Select the option that best completes the meaning.,The technicians want to repaint the workshop.,We think the shutdown happened because of high room temperature.,I believe the machines are just tired from constant use.,"Yes, systemic fault isolation revealed a critical failure point in the central module.",option_d,"Systemic fault isolation is used to locate the exact malfunction source, while a critical failure point explains repeated full-line shutdowns."
 technical_services,10,dialogue_mcq,"IT Director: Our data center remained fully operational even after two servers failed this morning.
 Systems Architect: That’s impressive. How did we avoid downtime?
 IT Director: ______

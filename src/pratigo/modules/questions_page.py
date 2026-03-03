@@ -419,18 +419,36 @@ class QuestionsPage(QWidget):
         self._update_image_frame_size()
         self._apply_scaled_pixmap()
 
+    def _quiz_area_size(self) -> tuple[int, int]:
+        """Return the effective quiz content area size for responsive calculations."""
+        if hasattr(self, "quiz_main"):
+            qw = int(self.quiz_main.width())
+            qh = int(self.quiz_main.height())
+            if qw > 10 and qh > 10:
+                return qw, qh
+        return max(1, self.width()), max(1, self.height())
+
+    def _quiz_ui_scale(self) -> float:
+        """Return a responsive UI scale factor from quiz content area."""
+        w, h = self._quiz_area_size()
+        # Baseline tuned for quiz content area (not full window size).
+        base = min(w / 1200.0, h / 620.0)
+        return max(0.78, min(1.55, base))
+
     def _calc_target_image_height(self) -> int:
         """Calculate target image height based on window size."""
-        # bigger on large screens, still shrink on small
-        h = max(1, self.height())
-        target = int(h * 0.36)
-        return _clamp(target, 190, 560)
+        # Use quiz content height (not full page) so small windows do not over-grow image.
+        _, h = self._quiz_area_size()
+        scale = self._quiz_ui_scale()
+        target = int(h * 0.34 * scale)
+        return _clamp(target, 150, 620)
 
     def _calc_target_image_width(self) -> int:
         """Calculate target image width based on window size."""
-        w = max(1, self.width())
-        target = int(w * 0.28)
-        return _clamp(target, 240, 560)
+        w, _ = self._quiz_area_size()
+        scale = self._quiz_ui_scale()
+        target = int(w * 0.24 * scale)
+        return _clamp(target, 190, 620)
 
     def _update_image_frame_size(self):
         """Update the fixed image container size."""
@@ -488,17 +506,18 @@ class QuestionsPage(QWidget):
         if not hasattr(self, "quiz_left_mascot"):
             return
 
-        w = max(1, self.width())
-        h = max(1, self.height())
+        w, h = self._quiz_area_size()
         key = (w, h)
         if self._quiz_left_scaled_key == key:
             return
         self._quiz_left_scaled_key = key
 
         if self._quiz_left_mascot_pm and not self._quiz_left_mascot_pm.isNull():
-            # bigger
-            max_h = int(h * 0.34)
-            max_w = int(w * 0.24)
+            # Keep mascot scaling in sync with the question image.
+            img_h = self._calc_target_image_height()
+            img_w = self._calc_target_image_width()
+            max_h = _clamp(int(img_h * 0.96), 140, 620)
+            max_w = _clamp(int(img_w * 0.96), 140, 620)
             scaled = self._quiz_left_mascot_pm.scaled(
                 max_w,
                 max_h,
@@ -887,22 +906,22 @@ class QuestionsPage(QWidget):
         """Apply responsive scaling for the quiz page."""
         if not hasattr(self, "quiz_main"):
             return
-        w = max(1, self.width())
-        h = max(1, self.height())
+        w, h = self._quiz_area_size()
         key = (w, h)
         if self._quiz_style_key == key:
             return
         self._quiz_style_key = key
+        scale = self._quiz_ui_scale()
 
         # fonts (slightly more aggressive downscale on small screens to keep full questions visible)
-        title_px = _clamp(int(h * 0.023), 13, 20)
-        q_px = _clamp(int(h * 0.025), 13, 22)
-        opt_px = _clamp(int(h * 0.019), 11, 18)
-        small_px = _clamp(int(h * 0.017), 10, 15)
+        title_px = _clamp(int(h * 0.024 * scale), 13, 26)
+        q_px = _clamp(int(h * 0.026 * scale), 12, 32)
+        opt_px = _clamp(int(h * 0.020 * scale), 11, 24)
+        small_px = _clamp(int(h * 0.017 * scale), 10, 18)
 
         # sizes
-        btn_h = _clamp(int(h * 0.058), 34, 54)
-        next_h = _clamp(int(h * 0.070), 42, 58)
+        btn_h = _clamp(int(h * 0.060 * scale), 32, 70)
+        next_h = _clamp(int(h * 0.074 * scale), 42, 74)
 
         pad_y = _clamp(int(btn_h * 0.22), 8, 12)
         pad_x = _clamp(int(w * 0.015), 12, 18)
@@ -911,6 +930,8 @@ class QuestionsPage(QWidget):
         # feedback width (always reserved to keep image centered)
         fb_w = _clamp(int(w * 0.24), 260, 380)
         self.feedback_panel.setFixedWidth(fb_w)
+        # Keep left and right columns symmetric so mascot is not pinned to far-left.
+        self.quiz_left_mascot.setFixedWidth(fb_w)
 
         # image frame
         self._update_image_frame_size()
@@ -931,7 +952,12 @@ class QuestionsPage(QWidget):
 
         # question label (allow wrapping + expanding)
         self.question_label.setStyleSheet(f"font-size: {q_px}px; font-weight: 900;")
-        self.question_label.setMaximumWidth(_clamp(int(w * 0.78), 520, 900))
+        self.question_label.setMaximumWidth(_clamp(int(w * 0.82), 520, 1300))
+        if h >= 680:
+            # Avoid excessive empty vertical block on large screens.
+            self.question_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        else:
+            self.question_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
         # option styles (base)
         base_css = self._pill_btn_base_style(opt_px, pad_y, pad_x, radius)
@@ -1089,9 +1115,9 @@ class QuestionsPage(QWidget):
         top_row.setSpacing(16)
 
         self.quiz_left_mascot = QLabel()
-        self.quiz_left_mascot.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-        self.quiz_left_mascot.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        top_row.addWidget(self.quiz_left_mascot, 1, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.quiz_left_mascot.setAlignment(Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignTop)
+        self.quiz_left_mascot.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        top_row.addWidget(self.quiz_left_mascot, 1, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
 
         self.question_image = QLabel()
         self.question_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1108,7 +1134,7 @@ class QuestionsPage(QWidget):
         self.question_label = QLabel("")
         self.question_label.setWordWrap(True)
         self.question_label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-        # This fixes "missing questions" (label can expand instead of getting squeezed)
+        # Let question text take remaining space so long prompts stay fully visible.
         self.question_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         main.addWidget(self.question_label, 1, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
 

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import argparse
 import os
+import secrets
 import sys
 import traceback
 from pathlib import Path
@@ -299,12 +301,29 @@ class MainWindow(QMainWindow):
 
 def run_app():
     """Create the Qt app, load the database, and start the event loop."""
+    argv = sys.argv
+    parser = argparse.ArgumentParser(add_help=True)
+    parser.add_argument(
+        "--unlock-all-levels",
+        action="store_true",
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "--owner-key",
+        default="",
+        help=argparse.SUPPRESS,
+    )
+    cli_args, qt_passthrough = parser.parse_known_args(argv[1:])
+    qt_argv = [argv[0], *qt_passthrough]
+
     try:
         db_path = user_state.ensure_user_db()
         db = bootstrap_database(db_path=db_path)
+        if cli_args.unlock_all_levels and _is_owner_unlock_authorized(cli_args.owner_key):
+            db.set_force_unlock_all_levels(True)
     except Exception as e:
         detail = traceback.format_exc()
-        app = QApplication(sys.argv)
+        app = QApplication(qt_argv)
         QMessageBox.critical(
             None,
             "Database Init Failed",
@@ -312,7 +331,7 @@ def run_app():
         )
         sys.exit(1)
 
-    app = QApplication(sys.argv)
+    app = QApplication(qt_argv)
     if user_state.consume_fresh_install_flag():
         settings = QSettings("PratigoTeam", "PratigoApp")
         settings.setValue("music_enabled", True)
@@ -328,6 +347,24 @@ def run_app():
     w = MainWindow(db=db)
     w.show()
     sys.exit(app.exec())
+
+
+def _is_owner_unlock_authorized(provided_key: str) -> bool:
+    """Return True only if the provided key matches the local owner key file."""
+    key = (provided_key or "").strip()
+    if not key:
+        return False
+
+    try:
+        key_file = paths.user_state_dir() / "owner_demo.key"
+        if not key_file.exists():
+            return False
+        expected = key_file.read_text(encoding="utf-8").strip()
+        if not expected:
+            return False
+        return secrets.compare_digest(key, expected)
+    except Exception:
+        return False
 
 
 if __name__ == "__main__":

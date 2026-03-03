@@ -18,6 +18,11 @@ class DatabaseManager:
         """Create the manager using a default or provided database path."""
         self.db_path = Path(db_path) if db_path else DB_PATH
         self.connection: sqlite3.Connection | None = None
+        self._force_unlock_all_levels: bool = False
+
+    def set_force_unlock_all_levels(self, enabled: bool) -> None:
+        """Temporarily force all levels unlocked for this runtime only."""
+        self._force_unlock_all_levels = bool(enabled)
 
     # ------------------------
     # Connection
@@ -300,6 +305,9 @@ class DatabaseManager:
 
     def get_unlocked_levels(self, module: str) -> list[int]:
         """Return unlocked levels for a module."""
+        if self._force_unlock_all_levels:
+            return list(range(1, MAX_LEVELS + 1))
+
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()
@@ -318,6 +326,9 @@ class DatabaseManager:
 
     def get_max_unlocked_level(self, module: str) -> int:
         """Return the highest unlocked level for a module."""
+        if self._force_unlock_all_levels:
+            return MAX_LEVELS
+
         self.create_tables()
         conn = self.connect()
         cur = conn.cursor()

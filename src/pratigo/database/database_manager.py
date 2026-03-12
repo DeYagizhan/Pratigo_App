@@ -108,7 +108,7 @@ class DatabaseManager:
 
         conn.commit()
 
-        # ---- MIGRATION: user_progress kolonları eksikse ekle ----
+        # ---- MIGRATION: add missing user_progress columns ----
         self._ensure_user_progress_columns()
 
     def ensure_schema_migrations(self):
@@ -152,6 +152,22 @@ class DatabaseManager:
         conn = self.connect()
         cur = conn.cursor()
         cur.execute("SELECT COUNT(*) FROM words WHERE module = ?;", (module,))
+        return int(cur.fetchone()[0])
+
+    def count_questions_by_type(self, module: str, question_type: str) -> int:
+        """Return the number of questions for a module and canonical question type."""
+        self.create_tables()
+        conn = self.connect()
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT COUNT(*)
+            FROM questions
+            WHERE module = ?
+              AND LOWER(TRIM(question_type)) = LOWER(TRIM(?));
+            """,
+            (module, question_type),
+        )
         return int(cur.fetchone()[0])
 
     # ------------------------
@@ -495,6 +511,70 @@ class DatabaseManager:
 
         return [r[0] for r in rows]
 
+    def _detect_csv_delimiter(self, sample: str) -> str:
+        """Detect comma/semicolon CSV delimiters with safe fallback."""
+        if not sample:
+            return ","
+
+        try:
+            dialect = csv.Sniffer().sniff(sample, delimiters=",;")
+            delimiter = dialect.delimiter
+            if delimiter in {",", ";"}:
+                return delimiter
+        except csv.Error:
+            pass
+
+        first_line = sample.splitlines()[0] if sample else ""
+        return ";" if first_line.count(";") > first_line.count(",") else ","
+
+    def _read_csv_rows(self, csv_path: Path) -> list[dict]:
+        """Read CSV rows with delimiter detection and conservative encoding fallbacks."""
+        encodings = ("utf-8-sig", "cp1252", "latin-1")
+        for encoding in encodings:
+            try:
+                with csv_path.open("r", encoding=encoding, newline="") as f:
+                    sample = f.read(4096)
+                    f.seek(0)
+                    reader = csv.DictReader(f, delimiter=self._detect_csv_delimiter(sample))
+                    return [row for row in reader]
+            except UnicodeDecodeError:
+                continue
+
+        # Final fallback: replace undecodable bytes instead of crashing startup.
+        with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as f:
+            sample = f.read(4096)
+            f.seek(0)
+            reader = csv.DictReader(f, delimiter=self._detect_csv_delimiter(sample))
+            return [row for row in reader]
+
+    def _canonical_question_type(self, raw_qtype: str | None, fallback: str) -> str:
+        """Map variants to canonical internal question-type keys."""
+        mapping = {
+            "multiple choice": "mcq",
+            "multiple_choice": "mcq",
+            "mcq": "mcq",
+            "fill-in-the-blank": "fill_blank",
+            "fill_in_the_blank": "fill_blank",
+            "fill blank": "fill_blank",
+            "fill_blank": "fill_blank",
+            "word bank gap": "word_bank_gap",
+            "word_bank_gap": "word_bank_gap",
+            "dialogue mcq": "dialogue_mcq",
+            "dialogue_mcq": "dialogue_mcq",
+            "true/false": "tf",
+            "true_false": "tf",
+            "tf": "tf",
+        }
+
+        fallback_raw = (fallback or "").strip().lower()
+        fallback_key = mapping.get(fallback_raw, fallback_raw)
+
+        qtype_raw = (raw_qtype or "").strip().lower()
+        if not qtype_raw:
+            return fallback_key
+
+        return mapping.get(qtype_raw, fallback_key or qtype_raw)
+
     # ------------------------
     # IMPORT HELPERS (BOOTSTRAP NEEDS THESE)
     # ------------------------
@@ -505,39 +585,36 @@ class DatabaseManager:
         if not csv_path.exists():
             return
 
-        with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                lvl_raw = row.get("level", "1")
-                try:
-                    lvl = int(lvl_raw)
-                except ValueError:
-                    lvl = 1
+        for row in self._read_csv_rows(csv_path):
+            lvl_raw = row.get("level", "1")
+            try:
+                lvl = int(lvl_raw)
+            except ValueError:
+                lvl = 1
 
-                term = (row.get("term") or "").strip()
-                if not term:
-                    continue
+            term = (row.get("term") or "").strip()
+            if not term:
+                continue
 
-                definition = (row.get("definition") or "").strip()
-                example = (row.get("example") or "").strip()
-                synonyms = (row.get("synonyms") or "").strip()
+            definition = (row.get("definition") or "").strip()
+            example = (row.get("example") or "").strip()
+            synonyms = (row.get("synonyms") or "").strip()
 
-                self.insert_word(
-                    module=module,
-                    level=lvl,
-                    term=term,
-                    definition=definition,
-                    example=example,
-                    synonyms=synonyms
-                )
+            self.insert_word(
+                module=module,
+                level=lvl,
+                term=term,
+                definition=definition,
+                example=example,
+                synonyms=synonyms
+            )
 
     def import_questions_from_folder(self, module: str, folder):
         """Bulk import questions from a folder of CSV files."""
         self.create_tables()
         folder = Path(folder)
 
-        # ✅ CRITICAL FIX:
-        # Use the canonical internal keys everywhere.
+        # Use canonical internal keys for every imported file.
         mapping = [
             ("mcq.csv", "mcq"),
             ("tf.csv", "tf"),
@@ -550,7 +627,11 @@ class DatabaseManager:
             path = folder / filename
             if not path.exists():
                 continue
-            self._import_questions_csv(module=module, csv_path=path, default_qtype=qtype)
+            self.import_questions_csv(module=module, csv_path=path, default_qtype=qtype)
+
+    def import_questions_csv(self, module: str, csv_path, default_qtype: str):
+        """Bulk import questions from a single CSV file."""
+        self._import_questions_csv(module=module, csv_path=csv_path, default_qtype=default_qtype)
 
     def _import_questions_csv(self, module: str, csv_path, default_qtype: str):
         """Import a single questions CSV file into the database."""
@@ -560,49 +641,50 @@ class DatabaseManager:
         conn = self.connect()
         cur = conn.cursor()
 
-        with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                level_raw = row.get("level", "1")
-                try:
-                    level = int(level_raw)
-                except ValueError:
-                    level = 1
+        for row in self._read_csv_rows(csv_path):
+            level_raw = row.get("level", "1")
+            try:
+                level = int(level_raw)
+            except ValueError:
+                level = 1
 
-                question_type = (row.get("question_type") or default_qtype).strip()
+            question_type = self._canonical_question_type(
+                raw_qtype=row.get("question_type"),
+                fallback=default_qtype,
+            )
 
-                question = row.get("question")
-                option_a = row.get("option_a")
-                option_b = row.get("option_b")
-                option_c = row.get("option_c")
-                option_d = row.get("option_d")
-                correct_option = row.get("correct_option")
+            question = row.get("question")
+            option_a = row.get("option_a")
+            option_b = row.get("option_b")
+            option_c = row.get("option_c")
+            option_d = row.get("option_d")
+            correct_option = row.get("correct_option")
 
-                sentence_with_gap = row.get("sentence_with_gap")
-                option_1to6 = row.get("option_1to6") or row.get("option_1_2_3_4_5_6")
-                correct_answer = row.get("correct_answer") or row.get("correct_option")
+            sentence_with_gap = row.get("sentence_with_gap")
+            option_1to6 = row.get("option_1to6") or row.get("option_1_2_3_4_5_6")
+            correct_answer = row.get("correct_answer") or row.get("correct_option")
 
-                dialogue = row.get("dialogue")
-                statement = row.get("statement")
-                explanation = row.get("explanation")
+            dialogue = row.get("dialogue")
+            statement = row.get("statement")
+            explanation = row.get("explanation")
 
-                cur.execute(
-                    """
-                    INSERT INTO questions (
-                        module, level, question_type,
-                        question, option_a, option_b, option_c, option_d, correct_option,
-                        sentence_with_gap, option_1to6, correct_answer,
-                        dialogue, statement,
-                        explanation
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
-                    """,
-                    (
-                        module, level, question_type,
-                        question, option_a, option_b, option_c, option_d, correct_option,
-                        sentence_with_gap, option_1to6, correct_answer,
-                        dialogue, statement,
-                        explanation
-                    ),
-                )
+            cur.execute(
+                """
+                INSERT INTO questions (
+                    module, level, question_type,
+                    question, option_a, option_b, option_c, option_d, correct_option,
+                    sentence_with_gap, option_1to6, correct_answer,
+                    dialogue, statement,
+                    explanation
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """,
+                (
+                    module, level, question_type,
+                    question, option_a, option_b, option_c, option_d, correct_option,
+                    sentence_with_gap, option_1to6, correct_answer,
+                    dialogue, statement,
+                    explanation
+                ),
+            )
 
         conn.commit()
